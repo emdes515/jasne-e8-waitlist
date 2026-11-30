@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Publiczne paczki treści JSON (generowane wyłącznie przez Admin SDK)
+    match /packs/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Zdjęcia rozwiązań ucznia (wyłącznie zweryfikowany właściciel, maks. 5 MB, bezpieczne rastry bez SVG)
+    match /users/{uid}/solutions/{fileName} {
+      allow read: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.uid == uid
+        && request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|heic|heif)');
+      allow delete: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.uid == uid;
+    }
+
+    // Pliki administracyjne (np. PDF CKE) — wyłącznie przez Admin SDK
+    match /admin_uploads/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Domyślnie wszystko zablokowane
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
