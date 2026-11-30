@@ -9,7 +9,7 @@ const waitlistPaths = new Set([
 
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname.replace(/\/+$/, '') || '/';
-  if (process.env.NEXT_PUBLIC_ENABLE_APP === 'true' || waitlistPaths.has(pathname) || pathname.startsWith('/icons/')) {
+  if (process.env.NEXT_PUBLIC_ENABLE_APP === 'true' || waitlistPaths.has(pathname) || pathname.startsWith('/icons/') || pathname.startsWith('/email/')) {
     if (request.nextUrl.pathname !== pathname) {
       const canonicalUrl = request.nextUrl.clone();
       canonicalUrl.pathname = pathname;
