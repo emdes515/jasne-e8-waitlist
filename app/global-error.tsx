@@ -17,7 +17,7 @@ export default function GlobalRootError({
   }, [error]);
 
   return (
-    <html lang="pl" className="dark">
+    <html lang="pl" className="dark" data-theme="dark">
       <body>
         <ErrorFallbackCard
           description="Wystąpił nieoczekiwany błąd aplikacji. Twoje lokalne postępy są bezpieczne."

@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Mail,
 } from 'lucide-react';
 import type { LumiMood } from '../../types/domain';
@@ -23,6 +25,90 @@ interface SubmitSuccessState {
   promoCode?: string;
   alreadyRegistered: boolean;
   emailSent: boolean;
+  restoredFromLocal?: boolean;
+}
+
+const WAITLIST_STORAGE_KEY = 'jasne_waitlist_submission_v1';
+const WAITLIST_STORAGE_EVENT = 'jasne-waitlist-storage-change';
+const PENDING_GUARDIAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface StoredWaitlistSubmission {
+  status: WaitlistStatus;
+  promoReserved: boolean;
+  promoCode?: string;
+  savedAt: number;
+}
+
+let cachedStorageRaw: string | null | undefined;
+let cachedStorageSnapshot: SubmitSuccessState | null = null;
+
+function parseStoredWaitlistSubmission(raw: string | null): SubmitSuccessState | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredWaitlistSubmission> | null;
+    if (!parsed || (parsed.status !== 'confirmed' && parsed.status !== 'pending_guardian')) {
+      return null;
+    }
+    if (
+      parsed.status === 'pending_guardian' &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt > PENDING_GUARDIAN_TTL_MS
+    ) {
+      return null;
+    }
+    return {
+      status: parsed.status,
+      promoReserved: Boolean(parsed.promoReserved),
+      promoCode: typeof parsed.promoCode === 'string' && parsed.promoCode.trim() ? parsed.promoCode : undefined,
+      alreadyRegistered: true,
+      emailSent: false,
+      restoredFromLocal: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getStoredWaitlistSnapshot(): SubmitSuccessState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(WAITLIST_STORAGE_KEY);
+    if (raw === cachedStorageRaw) return cachedStorageSnapshot;
+    cachedStorageRaw = raw;
+    cachedStorageSnapshot = parseStoredWaitlistSubmission(raw);
+    return cachedStorageSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function subscribeWaitlistStorage(onStoreChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handleChange = () => onStoreChange();
+  window.addEventListener('storage', handleChange);
+  window.addEventListener(WAITLIST_STORAGE_EVENT, handleChange);
+  return () => {
+    window.removeEventListener('storage', handleChange);
+    window.removeEventListener(WAITLIST_STORAGE_EVENT, handleChange);
+  };
+}
+
+function writeStoredWaitlistSubmission(data: Pick<SubmitSuccessState, 'status' | 'promoReserved' | 'promoCode'>) {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = getStoredWaitlistSnapshot();
+    const promoCode = data.promoCode ?? (data.status === 'confirmed' ? existing?.promoCode : undefined);
+    const payload: StoredWaitlistSubmission = {
+      status: data.status,
+      promoReserved: data.promoReserved,
+      ...(promoCode ? { promoCode } : {}),
+      savedAt: Date.now(),
+    };
+    window.localStorage.setItem(WAITLIST_STORAGE_KEY, JSON.stringify(payload));
+    window.dispatchEvent(new Event(WAITLIST_STORAGE_EVENT));
+  } catch {
+    // Ignore storage quota or private mode failures
+  }
 }
 
 const ROLE_OPTIONS: ReadonlyArray<{ id: WaitlistRole; label: string }> = [
@@ -61,7 +147,16 @@ export function WaitlistFormSection() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<'email' | 'terms' | null>(null);
-  const [successData, setSuccessData] = useState<SubmitSuccessState | null>(null);
+  const [submittedSuccess, setSubmittedSuccess] = useState<SubmitSuccessState | null>(null);
+  const [showFormOverride, setShowFormOverride] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const storedSuccess = useSyncExternalStore(
+    subscribeWaitlistStorage,
+    getStoredWaitlistSnapshot,
+    () => null,
+  );
+  const successData = submittedSuccess ?? (showFormOverride ? null : storedSuccess);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
   const termsCheckboxRef = useRef<HTMLInputElement>(null);
@@ -84,10 +179,10 @@ export function WaitlistFormSection() {
       : DEFAULT_SUBMIT_LABEL;
 
   useEffect(() => {
-    if (successData) {
+    if (submittedSuccess) {
       successHeadingRef.current?.focus();
     }
-  }, [successData]);
+  }, [submittedSuccess]);
 
   const handleRoleChange = (nextRole: WaitlistRole) => {
     setRole(nextRole);
@@ -215,15 +310,18 @@ export function WaitlistFormSection() {
         return;
       }
 
-      setSuccessData({
+      const nextSuccess: SubmitSuccessState = {
         status: json.status,
         promoReserved: Boolean(json.promoReserved),
         promoCode: json.promoCode,
         alreadyRegistered: Boolean(json.alreadyRegistered),
         emailSent: Boolean(json.emailSent),
-      });
+      };
+      setSubmittedSuccess(nextSuccess);
+      setShowFormOverride(false);
+      writeStoredWaitlistSubmission(nextSuccess);
 
-      if (json.status === 'confirmed') {
+      if (json.status === 'confirmed' && !json.alreadyRegistered) {
         void triggerConfetti();
       }
     } catch {
@@ -272,7 +370,7 @@ export function WaitlistFormSection() {
             aria-live="polite"
             className="pt-5 space-y-5"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3.5">
               <div
                 className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${
                   successData.status === 'confirmed'
@@ -286,41 +384,95 @@ export function WaitlistFormSection() {
                   <Clock className="w-5 h-5" aria-hidden="true" />
                 )}
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide border ${
+                      successData.status === 'confirmed'
+                        ? successData.alreadyRegistered
+                          ? 'bg-[var(--accent-primary)]/12 text-[var(--accent-text)] border-[var(--accent-primary)]/30'
+                          : 'bg-[var(--success)]/15 text-[var(--success-text)] border-[var(--success)]/30'
+                        : 'bg-[var(--info)]/15 text-[var(--info-text)] border-[var(--info)]/30'
+                    }`}
+                  >
+                    {successData.status === 'confirmed'
+                      ? successData.alreadyRegistered
+                        ? 'Już na liście'
+                        : 'Miejsce zarezerwowane'
+                      : 'Czeka na rodzica'}
+                  </span>
+                </div>
                 <h3
                   ref={successHeadingRef}
                   tabIndex={-1}
-                  className="text-lg font-extrabold font-display text-[var(--text-primary)] outline-none"
+                  className="mt-2 text-lg font-extrabold font-display text-[var(--text-primary)] outline-none"
                 >
                   {successData.status === 'confirmed'
-                    ? successData.alreadyRegistered
-                      ? 'Twój zapis jest już aktywny'
-                      : 'Sprawdź swoją skrzynkę'
-                    : 'Wysłaliśmy wiadomość do\u00A0rodzica'}
+                    ? successData.restoredFromLocal
+                      ? 'Jesteś już na\u00A0liście startowej'
+                      : successData.alreadyRegistered
+                        ? successData.emailSent
+                          ? 'Twój zapis jest aktywny — wysłaliśmy zaległy e-mail'
+                          : 'Ten adres jest już na\u00A0liście startowej'
+                        : 'Sprawdź swoją skrzynkę'
+                    : successData.alreadyRegistered
+                      ? 'Wysłaliśmy już wiadomość do\u00A0rodzica'
+                      : 'Wysłaliśmy wiadomość do\u00A0rodzica'}
                 </h3>
-                <p className="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">
+                <p className="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {successData.status === 'confirmed'
-                    ? successData.promoReserved
-                      ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Zarezerwowany kod -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro aktywujesz w\u00A0dniu premiery.'
-                      : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Odezwiemy się w\u00A0dniu premiery.'
+                    ? successData.alreadyRegistered && !successData.emailSent
+                      ? successData.promoReserved
+                        ? 'Nie wysłaliśmy kolejnego maila — Twoje miejsce oraz zniżka -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro są już zapisane. Odezwiemy się w\u00A0dniu premiery.'
+                        : 'Nie wysłaliśmy kolejnego maila — ten adres jest już zapisany na\u00A0liście startowej. Odezwiemy się w\u00A0dniu premiery.'
+                      : successData.promoReserved
+                        ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Zarezerwowany kod -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro aktywujesz w\u00A0dniu premiery.'
+                        : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Odezwiemy się w\u00A0dniu premiery.'
                     : 'Wysłaliśmy na\u00A0e-mail rodzica lub opiekuna link do\u00A0potwierdzenia zapisu i\u00A0rezerwacji kodu -50% na\u00A0Pass E8 Pro.'}
                 </p>
                 {successData.status === 'confirmed' && successData.promoCode && (
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-control)] px-3 py-1.5 text-xs">
-                    <span className="text-[var(--text-secondary)] font-semibold">Twój kod:</span>
-                    <strong className="font-mono font-extrabold tracking-wider text-[var(--accent-text)]">
-                      {successData.promoCode}
-                    </strong>
+                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-control)] px-3.5 py-2.5">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-[var(--text-secondary)] font-semibold">Twój kod -50%:</span>
+                      <strong className="font-mono text-sm font-extrabold tracking-wider text-[var(--accent-text)]">
+                        {successData.promoCode}
+                      </strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!successData.promoCode || typeof navigator === 'undefined') return;
+                        void navigator.clipboard?.writeText(successData.promoCode).then(() => {
+                          setCopiedCode(true);
+                          window.setTimeout(() => setCopiedCode(false), 2000);
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-text)]/50 transition-colors cursor-pointer"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[var(--success-text)]" aria-hidden="true" />
+                          <span>Skopiowano</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                          <span>Kopiuj kod</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[var(--border-subtle)]">
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
-                  setSuccessData(null);
+                  setSubmittedSuccess(null);
+                  setShowFormOverride(true);
+                  setCopiedCode(false);
                   setEmail('');
                   setGuardianEmail('');
                   setTermsAccepted(false);

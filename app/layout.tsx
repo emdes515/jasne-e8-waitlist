@@ -13,42 +13,23 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-ext-700.css';
 import '@fontsource/inter/latin-700.css';
 import './globals.css';
+import { brandThemes } from '../src/lib/brandTokens';
 
 const siteTitle = 'JASNE E8 | Przygotowanie do egzaminu ósmoklasisty';
 const siteDescription =
   'Dołącz do listy startowej JASNE E8 i zarezerwuj 50% zniżki na pierwsze dwa miesiące Pass E8 Pro.';
 
 const initializeTheme = `(() => {
-  const valid = (theme) => theme === 'light' || theme === 'dark';
-  const read = (storage, key) => {
-    try { return window[storage].getItem(key); } catch { return null; }
-  };
-  const path = location.pathname;
-  let theme = 'dark';
-  if (path === '/app' || path.startsWith('/app/')) {
-    for (const key of ['jasne-e8-app:state', 'jasne_e8_state']) {
-      try {
-        const saved = JSON.parse(read('localStorage', key))?.theme;
-        if (valid(saved)) { theme = saved; break; }
-      } catch {}
-    }
-  } else if (['/', '/waitlist/potwierdz', '/pro', '/prywatnosc'].includes(path.replace(/\\/$/, '') || '/')) {
-    const key = 'jasne-waitlist-theme';
-    const session = read('sessionStorage', key);
-    const local = read('localStorage', key);
-    theme = valid(session) ? session : valid(local) ? local
-      : window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  for (const storage of ['sessionStorage', 'localStorage']) {
+    try { window[storage].removeItem('jasne-waitlist-theme'); } catch {}
   }
   const root = document.documentElement;
-  root.classList.toggle('dark', theme === 'dark');
-  root.dataset.theme = theme;
+  root.classList.add('dark');
+  root.dataset.theme = 'dark';
 })();`;
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#080C16' },
-    { media: '(prefers-color-scheme: light)', color: '#FAF8F2' },
-  ],
+  themeColor: brandThemes.nocturne.canvas,
 };
 
 export const metadata: Metadata = {
@@ -79,7 +60,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" className="dark" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
       </head>

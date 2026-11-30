@@ -4,9 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Wartości marki z src/lib/brandTokens.ts. Kontrast i role opisuje docs/BRAND_COLORS.md. */
-/* Nocturne Dark (domyślny) */
+/* Stały motyw Nocturne Dark na całej waitliście (przełącznik motywu dopiero w głównej aplikacji). */
 :root,
-.dark {
+.dark,
+[data-theme="dark"] {
   color-scheme: dark;
   --bg-canvas: #080C16;
   --bg-surface: #11192B;
@@ -42,45 +43,6 @@
   --medal-gold: var(--accent-primary);
   --medal-silver: #CBD5E1;
   --medal-bronze: #F59E0B;
-}
-
-/* Solar Light */
-[data-theme="light"] {
-  color-scheme: light;
-  --bg-canvas: #FAF8F2;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #F7F5EE;
-  --border-subtle: #E5E1D5;
-  --border-control: #817965;
-  --border-3d-edge: #D3CCBC;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --accent-primary: #ECC42A;
-  --accent-primary-edge: #9E7C00;
-  --on-accent: var(--text-primary);
-  --accent-text: #735800;
-  --focus-ring: var(--accent-text);
-  --brand-logo-highlight: #F7D74C;
-  --brand-logo-outline: var(--accent-primary-edge);
-  --brand-wordmark: var(--accent-primary);
-  --brand-wordmark-stroke: 1px;
-  --success: #047857;
-  --success-edge: #065F46;
-  --on-success: #FFFFFF;
-  --success-text: #065F46;
-  --danger: #BE123C;
-  --danger-edge: #9F1239;
-  --on-danger: #FFFFFF;
-  --danger-text: #BE123C;
-  --info: #0369A1;
-  --info-edge: #0369A1;
-  --on-info: #FFFFFF;
-  --info-text: #075985;
-  --combo-fire: #C2410C;
-  --rarity-epic: #7E22CE;
-  --medal-gold: var(--accent-text);
-  --medal-silver: #475569;
-  --medal-bronze: #9A3412;
 }
 
 .brand-wordmark {

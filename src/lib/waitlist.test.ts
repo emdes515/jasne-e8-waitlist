@@ -581,12 +581,17 @@ test('Szablony poczty używają Pass E8 Pro, kanonicznego adresu i oddzielają z
     assert.equal(deliveries.length, 3);
     for (const delivery of deliveries) {
       assert.equal(delivery.from, 'Jasne. <kontakt@e8jasne.pl>');
+      assert.match(delivery.html, /<table[^>]+role="presentation"/);
+      assert.match(delivery.html, /bgcolor="#070A0F"/);
       for (const content of [delivery.text, delivery.html]) {
         assert.match(content, /https:\/\/e8jasne\.pl\/prywatnosc#regulamin/);
         assert.match(content, /kontakt@e8jasne\.pl/);
         assert.doesNotMatch(content, /E8Pass|Jasne\.\?/i);
       }
     }
+    assert.match(deliveries[0].html, /bgcolor="#E8C440"/);
+    assert.match(deliveries[0].html, /https:\/\/e8jasne\.pl\/waitlist\/potwierdz\?token=test/);
+    assert.match(deliveries[0].html, /7 dni/);
     for (const delivery of deliveries.slice(0, 2)) {
       assert.match(delivery.text, /Pass E8 Pro/);
       assert.match(delivery.html, /Pass E8 Pro/);
@@ -595,6 +600,7 @@ test('Szablony poczty używają Pass E8 Pro, kanonicznego adresu i oddzielają z
     assert.match(deliveries[1].text, /Kod rezerwacji: J8-A234-B567/);
     assert.match(deliveries[1].html, /Kod rezerwacji: J8-A234-B567/);
     assert.equal(deliveries[2].subject, 'Jesteś na liście startowej Jasne.');
+    assert.doesNotMatch(deliveries[2].html, /Pass E8 Pro/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of savedEnv) {

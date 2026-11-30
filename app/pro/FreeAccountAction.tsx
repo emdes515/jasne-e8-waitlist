@@ -6,7 +6,7 @@ import { JasneLogo } from '../../src/components/brand/JasneLogo';
 import { useWaitlistTheme } from '../../src/components/waitlist/useWaitlistTheme';
 import styles from './pro.module.css';
 
-/** Synchronizuje motyw strony z preferencją systemową (Nocturne Dark / Solar Light). */
+/** Wymusza stały motyw Nocturne Dark na podstronach listy startowej. */
 export function WaitlistThemeSync() {
   useWaitlistTheme();
   return null;
