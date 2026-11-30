@@ -289,6 +289,12 @@ function getActiveBackend(options?: WaitlistStoreOptions) {
   };
 }
 
+function hasPendingWelcomeEmail(entry: StoredWaitlistEntry): boolean {
+  if (entry.welcomeEmailPending === true) return true;
+  if (entry.welcomeEmailPending === false) return false;
+  return entry.promoCodeStatus !== 'sent' && entry.promoCodeStatus !== 'redeemed' && entry.promoCodeStatus !== 'expired';
+}
+
 export async function registerWaitlistEntry(
   input: ValidatedWaitlistInput,
   options?: WaitlistStoreOptions,
@@ -303,7 +309,7 @@ export async function registerWaitlistEntry(
       status: 'confirmed',
       promoReserved: Boolean(entry.promoReserved),
       alreadyRegistered: true,
-      welcomeEmailPending: entry.welcomeEmailPending === true,
+      welcomeEmailPending: hasPendingWelcomeEmail(entry),
     };
   }
 
@@ -455,7 +461,7 @@ export async function claimWaitlistWelcomeEmail(
     return withLocalStoreLock(async () => {
       const store = await readLocalStore(backend.filePath);
       const entry = store.entries[emailHash];
-      if (!entry || entry.status !== 'confirmed' || !entry.welcomeEmailPending) {
+      if (!entry || entry.status !== 'confirmed' || !hasPendingWelcomeEmail(entry)) {
         return { status: 'done' };
       }
       if (isLeaseActive(entry)) return { status: 'busy' };
@@ -481,7 +487,7 @@ export async function claimWaitlistWelcomeEmail(
   const entryRef = db.doc(`waitlist_entries/${emailHash}`);
   return db.runTransaction(async (tx) => {
     const entry = (await tx.get(entryRef)).data() as StoredWaitlistEntry | undefined;
-    if (!entry || entry.status !== 'confirmed' || !entry.welcomeEmailPending) {
+    if (!entry || entry.status !== 'confirmed' || !hasPendingWelcomeEmail(entry)) {
       return { status: 'done' };
     }
     if (isLeaseActive(entry)) return { status: 'busy' };
