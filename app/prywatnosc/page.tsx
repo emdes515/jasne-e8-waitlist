@@ -5,9 +5,36 @@ import { CURRENT_PRIVACY_POLICY_VERSION } from '../../src/lib/legalAgeGate';
 import { WaitlistPageFooter, WaitlistPageHeader, WaitlistThemeSync } from '../pro/FreeAccountAction';
 import styles from '../pro/pro.module.css';
 
+const privacyTitle = 'Prywatność i regulamin listy startowej | Jasne. E8';
+const privacyDescription =
+  'Zasady listy startowej Jasne. E8, rezerwacji kodu -50% na Pass E8 Pro, zgody opiekuna poniżej 16 lat oraz przetwarzania danych zgodnie z RODO.';
+
 export const metadata: Metadata = {
-  title: 'Prywatność i regulamin listy startowej | JASNE E8',
-  description: 'Zasady listy startowej JASNE E8, kodu na Pass E8 Pro i przetwarzania danych osobowych.',
+  title: privacyTitle,
+  description: privacyDescription,
+  alternates: { canonical: '/prywatnosc' },
+  openGraph: {
+    title: privacyTitle,
+    description: privacyDescription,
+    url: 'https://www.e8jasne.pl/prywatnosc',
+    siteName: 'Jasne.',
+    locale: 'pl_PL',
+    type: 'website',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Jasne. E8 — Przygotuj się do E8 bez stresu',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: privacyTitle,
+    description: privacyDescription,
+    images: ['/twitter-image'],
+  },
 };
 
 const ageRules = [

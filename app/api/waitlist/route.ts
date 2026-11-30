@@ -132,6 +132,7 @@ export async function POST(request: Request) {
       promoReserved: result.promoReserved,
       promoCodeLabel: result.promoCodeLabel,
       ...(result.status === 'confirmed' && !result.alreadyRegistered ? { promoCode: result.promoCode } : {}),
+      ...(result.status === 'pending_guardian' && result.statusToken ? { statusToken: result.statusToken } : {}),
       alreadyRegistered: result.alreadyRegistered,
       storageMode: result.storageMode,
       emailSent: mailResult?.sent ?? (claim?.status === 'done'),

@@ -603,10 +603,14 @@ test('Szablony poczty używają Pass E8 Pro, kanonicznego adresu i oddzielają z
       assert.match(delivery.html, /Pass E8 Pro/);
     }
     assert.match(deliveries[1].subject, /Pass E8 Pro/);
-    assert.match(deliveries[1].text, /Kod rezerwacji: J8-A234-B567/);
-    assert.match(deliveries[1].html, /Kod rezerwacji: J8-A234-B567/);
+    assert.match(deliveries[1].text, /Twój kod: J8-A234-B567/);
+    assert.match(deliveries[1].text, /Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne\. będzie gotowa/);
+    assert.doesNotMatch(deliveries[1].text, /#rezerwacja/);
+    assert.equal(deliveries[1].html.match(/J8-A234-B567/g)?.length, 2); // raz w preheaderze, raz w ramce kodu
     assert.match(deliveries[1].html, /user-select:all/);
-    assert.match(deliveries[1].html, /https:\/\/e8jasne\.pl\/#rezerwacja/);
+    assert.match(deliveries[1].html, /Kliknij lub przytrzymaj kod, aby go zaznaczyć i skopiować\./);
+    assert.match(deliveries[1].html, /Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne\. będzie gotowa/);
+    assert.doesNotMatch(deliveries[1].html, /Otwórz swój kod|#rezerwacja|Kod rezerwacji:/);
     assert.equal(deliveries[2].subject, 'Jesteś na liście startowej Jasne.');
     assert.doesNotMatch(deliveries[2].html, /Pass E8 Pro/);
   } finally {

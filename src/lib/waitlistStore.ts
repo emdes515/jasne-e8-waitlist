@@ -42,7 +42,7 @@ export type WaitlistRegistrationResult = {
   promoCodeLabel: typeof WAITLIST_PROMO_LABEL;
   storageMode: WaitlistStorageMode;
 } & (
-  | { status: 'pending_guardian'; confirmPath: string; alreadyRegistered: boolean }
+  | { status: 'pending_guardian'; confirmPath: string; alreadyRegistered: boolean; statusToken?: string }
   | { status: 'confirmed'; welcomeEmailPending: boolean } & (
       | { alreadyRegistered: true; promoCode?: never }
       | { alreadyRegistered: false; promoCode: string }
@@ -89,6 +89,7 @@ interface StoredWaitlistEntry extends WaitlistEntryRecord {
   activeGuardianTokenHash?: string;
   welcomeEmailPending?: boolean;
   welcomeEmailLease?: { id: string; expiresAt: number } | null;
+  guardianStatusToken?: string;
 }
 
 interface LocalPreviewStoreData {
@@ -315,12 +316,14 @@ export async function registerWaitlistEntry(
 
   function pending(existing?: StoredWaitlistEntry) {
     const generated = generateGuardianConfirmToken(nowMs);
+    const statusToken = existing?.guardianStatusToken ?? randomUUID();
     const result: WaitlistRegistrationResult = {
       ...common,
       status: 'pending_guardian',
       promoReserved: false,
       confirmPath: buildGuardianConfirmPath(generated.token),
       alreadyRegistered: Boolean(existing),
+      statusToken,
     };
     return {
       result,
@@ -328,6 +331,7 @@ export async function registerWaitlistEntry(
         ...buildRegistrationEntry(input, nowMs, existing),
         activeGuardianTokenHash: generated.tokenHash,
         expiresAt: generated.expiresAt,
+        guardianStatusToken: statusToken,
       },
       token: buildTokenRecord(generated.tokenHash, input, nowMs, generated.expiresAt),
     };
@@ -841,4 +845,34 @@ export async function findWaitlistEntryByPromoCode(
 
   const fallback = await entries.where('promoCode', '==', code).limit(1).get();
   return (fallback.docs[0]?.data() as WaitlistEntryRecord | undefined) ?? null;
+}
+
+const STATUS_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getWaitlistEntryStatusByToken(
+  statusToken: string,
+  options?: WaitlistStoreOptions,
+): Promise<{ ok: true; status: WaitlistStatus; promoReserved: boolean; promoCode?: string } | null> {
+  const token = statusToken.trim();
+  if (!STATUS_TOKEN_PATTERN.test(token)) return null;
+
+  const backend = getActiveBackend(options);
+  let entry: StoredWaitlistEntry | undefined;
+
+  if (backend.mode === 'local_preview') {
+    const store = await readLocalStore(backend.filePath);
+    entry = Object.values(store.entries).find((item) => item.guardianStatusToken === token);
+  } else {
+    const db = getFirebaseAdminFirestore(backend.adminApp);
+    const snap = await db.collection('waitlist_entries').where('guardianStatusToken', '==', token).limit(1).get();
+    entry = snap.docs[0]?.data() as StoredWaitlistEntry | undefined;
+  }
+
+  if (!entry) return null;
+  return {
+    ok: true,
+    status: entry.status,
+    promoReserved: Boolean(entry.promoReserved),
+    ...(entry.status === 'confirmed' && entry.promoCode ? { promoCode: entry.promoCode } : {}),
+  };
 }

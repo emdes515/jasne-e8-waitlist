@@ -6,10 +6,36 @@ import {
   GuardianConfirmView,
 } from '../../../src/components/waitlist/GuardianConfirmView';
 
+const confirmTitle = 'Potwierdzenie opiekuna i rezerwacja Pass E8 Pro | Jasne. E8';
+const confirmDescription =
+  'Strona potwierdzenia zapisu ucznia poniżej 16 lat na listę startową Jasne. E8 zgodnie z art. 8 RODO oraz rezerwacji zniżki -50% na Pass E8 Pro.';
+
 export const metadata: Metadata = {
-  title: 'Potwierdzenie opiekuna i rezerwacja Pass E8 Pro | JASNE E8',
-  description:
-    'Strona potwierdzenia zapisu ucznia poniżej 16 lat na listę startową JASNE E8 zgodnie z art. 8 RODO oraz rezerwacji zniżki -50% na Pass E8 Pro.',
+  title: confirmTitle,
+  description: confirmDescription,
+  alternates: { canonical: '/waitlist/potwierdz' },
+  openGraph: {
+    title: confirmTitle,
+    description: confirmDescription,
+    url: 'https://www.e8jasne.pl/waitlist/potwierdz',
+    siteName: 'Jasne.',
+    locale: 'pl_PL',
+    type: 'website',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Jasne. E8 — Przygotuj się do E8 bez stresu',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: confirmTitle,
+    description: confirmDescription,
+    images: ['/twitter-image'],
+  },
   robots: {
     index: false,
     follow: false,

@@ -15,9 +15,9 @@ import '@fontsource/inter/latin-700.css';
 import './globals.css';
 import { brandThemes } from '../src/lib/brandTokens';
 
-const siteTitle = 'JASNE E8 | Przygotowanie do egzaminu ósmoklasisty';
+const siteTitle = 'Jasne. E8 | Przygotowanie do egzaminu ósmoklasisty';
 const siteDescription =
-  'Dołącz do listy startowej JASNE E8 i zarezerwuj 50% zniżki na pierwsze dwa miesiące Pass E8 Pro.';
+  'Przygotuj się do egzaminu ósmoklasisty z matematyki, polskiego i angielskiego. Zapisz się na listę startową i odbierz -50% na Pass E8 Pro.';
 
 const initializeTheme = `(() => {
   for (const storage of ['sessionStorage', 'localStorage']) {
@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://e8jasne.pl'),
+  metadataBase: new URL('https://www.e8jasne.pl'),
   title: siteTitle,
   applicationName: 'JASNE E8',
   description: siteDescription,
@@ -45,6 +45,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: siteTitle,
     description: siteDescription,
+    url: 'https://www.e8jasne.pl/',
+    siteName: 'Jasne.',
+    locale: 'pl_PL',
     type: 'website',
   },
   twitter: {

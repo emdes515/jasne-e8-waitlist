@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const waitlistPaths = new Set([
   '/', '/pro', '/prywatnosc', '/waitlist/potwierdz',
-  '/api/waitlist', '/api/waitlist/confirm', '/api/firebase-health',
+  '/api/waitlist', '/api/waitlist/confirm', '/api/waitlist/status', '/api/firebase-health',
   '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/opengraph-image', '/twitter-image',
   '/favicon.ico', '/icon.svg', '/apple-icon.png', '/sw.js', '/.well-known/assetlinks.json', '/_next/image',
 ]);

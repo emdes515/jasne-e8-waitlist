@@ -7,6 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: ['/', '/pro', '/prywatnosc'],
       disallow: ['/app', '/loading-preview', '/waitlist/potwierdz', '/api/'],
     },
-    sitemap: 'https://e8jasne.pl/sitemap.xml',
+    sitemap: 'https://www.e8jasne.pl/sitemap.xml',
+    host: 'https://www.e8jasne.pl',
   };
 }

@@ -17,6 +17,7 @@ import { BulbInlineLoader } from '../ui/BulbLoadingScreen';
 import { TactileButton } from '../ui/TactileButton';
 import { useHydrationSafeReducedMotion } from '../../lib/useHydrationSafeReducedMotion';
 import { useWaitlistTheme } from './useWaitlistTheme';
+import { writeStoredWaitlistSubmission } from './waitlistStorage';
 
 interface PreviewState {
   state: 'pending_guardian' | 'confirmed' | 'expired';
@@ -124,9 +125,18 @@ export function GuardianConfirmView() {
             state: json.state,
             maskedEmail: json.maskedEmail,
             promoReserved: Boolean(json.promoReserved),
+            promoCode: json.promoCode,
           },
           error: null,
         });
+        if (json.state === 'confirmed') {
+          writeStoredWaitlistSubmission({
+            status: 'confirmed',
+            promoReserved: Boolean(json.promoReserved),
+            promoCode: json.promoCode,
+            guardianConfirmed: true,
+          });
+        }
       } catch {
         if (active) {
           setFetchResult({
@@ -191,6 +201,13 @@ export function GuardianConfirmView() {
         setSubmitError(json?.error ?? 'Nie udało się zapisać potwierdzenia. Spróbuj ponownie.');
         return;
       }
+
+      writeStoredWaitlistSubmission({
+        status: 'confirmed',
+        promoReserved: Boolean(json.promoReserved),
+        promoCode: json.promoCode,
+        guardianConfirmed: true,
+      });
 
       setFetchResult((prev) =>
         prev?.preview
@@ -302,8 +319,8 @@ export function GuardianConfirmView() {
                 </strong>{' '}
                 zapisaliśmy udział w&nbsp;liście startowej JASNE E8
                 {preview.promoReserved
-                  ? ' oraz kod -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro.'
-                  : '.'}
+                  ? ' oraz kod -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro. Wyślemy Ci kolejnego maila, kiedy aplikacja będzie gotowa — wtedy użyjesz swojego kodu.'
+                  : '. Wyślemy Ci kolejnego maila, kiedy aplikacja będzie gotowa.'}
               </p>
               {preview.promoCode && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-control)] px-3 py-1.5 text-xs">

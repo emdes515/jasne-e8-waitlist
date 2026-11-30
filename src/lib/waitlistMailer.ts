@@ -16,7 +16,7 @@ const footerText = [
 
 const footerHtml = `
   <tr>
-    <td bgcolor="#070A0F" style="background-color:#070A0F;padding:20px 28px 24px 28px;border-top:1px solid #1E293B;font-family:${emailFontSans};font-size:12px;line-height:1.65;color:#94A3B8;">
+    <td class="email-footer" bgcolor="#070A0F" style="background-color:#070A0F;padding:20px 32px 24px 32px;border-top:1px solid #1E293B;font-family:${emailFontSans};font-size:12px;line-height:1.65;color:#94A3B8;">
       <p style="margin:0 0 6px 0;color:#94A3B8;">
         <strong style="color:#E8C440;font-weight:700;">Jasne.</strong> &middot;
         <a href="${siteOrigin}" target="_blank" rel="noopener noreferrer" style="color:#CBD5E1;text-decoration:underline;">e8jasne.pl</a> &middot;
@@ -97,6 +97,16 @@ const APP_HIGHLIGHTS = [
   'Krótkie sesje po 10 minut dziennie oraz automatyczny Bank błędów',
 ] as const;
 
+function renderSectionDivider(): string {
+  return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:24px 0;border-collapse:collapse;">
+      <tr>
+        <td height="1" style="height:1px;padding:0;border-top:1px solid #1E293B;font-size:0;line-height:0;">&nbsp;</td>
+      </tr>
+    </table>
+  `.trim();
+}
+
 function renderEmailShell(params: {
   title: string;
   preheader: string;
@@ -115,10 +125,11 @@ function renderEmailShell(params: {
   <title>${escapeHtml(params.title)}</title>
   <style>
     @media only screen and (max-width:600px) {
-      .email-wrap { padding:16px 10px !important; }
-      .email-pad { padding:24px 18px !important; }
-      .email-h1 { font-size:20px !important; }
-      .email-code { font-size:20px !important; letter-spacing:0.08em !important; }
+      .email-wrap { padding:16px 12px !important; }
+      .email-pad { padding:24px 20px !important; }
+      .email-footer { padding:20px 20px 24px 20px !important; }
+      .email-h1 { font-size:21px !important; }
+      .email-code { font-size:22px !important; letter-spacing:0.10em !important; }
       .email-cta-table { width:100% !important; }
       .email-cta { display:block !important; width:100% !important; box-sizing:border-box !important; text-align:center !important; }
     }
@@ -131,9 +142,9 @@ function renderEmailShell(params: {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#070A0F" style="background-color:#070A0F;width:100%;border-collapse:collapse;">
     <tr>
       <td align="center" class="email-wrap" style="padding:32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0F1624" style="max-width:560px;width:100%;margin:0 auto;background-color:#0F1624;border:1px solid #1E293B;border-radius:18px;overflow:hidden;border-collapse:separate;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0F1624" style="max-width:560px;width:100%;margin:0 auto;background-color:#0F1624;border:1px solid #1E293B;border-radius:16px;overflow:hidden;border-collapse:separate;">
           <tr>
-            <td height="4" bgcolor="#E8C440" style="height:4px;background-color:#E8C440;font-size:0;line-height:0;">&nbsp;</td>
+            <td height="3" bgcolor="#E8C440" style="height:3px;background-color:#E8C440;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
           <tr>
             <td bgcolor="#0F1624" style="padding:0;background-color:#0F1624;border-bottom:1px solid #1E293B;line-height:0;font-size:0;">
@@ -143,7 +154,7 @@ function renderEmailShell(params: {
             </td>
           </tr>
           <tr>
-            <td class="email-pad" style="padding:28px 28px 26px 28px;font-family:${emailFontSans};color:#F8FAFC;">
+            <td class="email-pad" style="padding:32px 32px 28px 32px;font-family:${emailFontSans};color:#F8FAFC;">
               ${params.bodyHtml}
             </td>
           </tr>
@@ -161,26 +172,26 @@ function renderFeatureCard(heading: string, baseUrl: string): string {
   const rows = APP_HIGHLIGHTS.map(
     (item, idx) => `
       <tr>
-        <td width="20" valign="top" style="padding:${idx === 0 ? '0' : '9px'} 8px 0 0;font-family:${emailFontSans};font-size:13px;line-height:1.5;font-weight:800;color:#E8C440;">&#10003;</td>
-        <td valign="top" style="padding:${idx === 0 ? '0' : '9px'} 0 0 0;font-family:${emailFontSans};font-size:13px;line-height:1.55;color:#CBD5E1;">${escapeHtml(item)}</td>
+        <td width="20" valign="top" style="padding:${idx === 0 ? '0' : '10px'} 8px 0 0;font-family:${emailFontSans};font-size:13px;line-height:1.55;font-weight:700;color:#E8C440;">&#10003;</td>
+        <td valign="top" style="padding:${idx === 0 ? '0' : '10px'} 0 0 0;font-family:${emailFontSans};font-size:13px;line-height:1.6;color:#CBD5E1;">${escapeHtml(item)}</td>
       </tr>
     `,
   ).join('');
 
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131C2E" style="width:100%;background-color:#131C2E;border:1px solid #24324E;border-radius:14px;border-collapse:separate;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131C2E" style="width:100%;background-color:#131C2E;border:1px solid #1E293B;border-radius:14px;border-collapse:separate;">
       <tr>
-        <td style="padding:20px;font-family:${emailFontSans};">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 14px 0;border-collapse:collapse;">
+        <td style="padding:20px 22px;font-family:${emailFontSans};">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 16px 0;border-collapse:collapse;">
             <tr>
-              <td width="48" valign="middle" style="padding:0 12px 0 0;">
-                <img src="${lumiBadgeUrl}" width="48" height="48" alt="Maskotka Lumi" style="display:block;border:0;outline:none;text-decoration:none;border-radius:12px;">
+              <td width="44" valign="middle" style="padding:0 12px 0 0;">
+                <img src="${lumiBadgeUrl}" width="44" height="44" alt="Maskotka Lumi" style="display:block;border:0;outline:none;text-decoration:none;border-radius:10px;">
               </td>
               <td valign="middle" style="padding:0;">
-                <p style="margin:0;font-size:14px;line-height:1.35;font-weight:800;color:#E8C440;">
+                <p style="margin:0;font-size:15px;line-height:1.35;font-weight:700;color:#F8FAFC;">
                   ${escapeHtml(heading)}
                 </p>
-                <p style="margin:3px 0 0 0;font-size:12px;line-height:1.4;color:#94A3B8;">
+                <p style="margin:2px 0 0 0;font-size:12px;line-height:1.45;color:#94A3B8;">
                   Nauka dopasowana do ósmoklasisty
                 </p>
               </td>
@@ -226,18 +237,18 @@ function buildGuardianEmail(confirmUrl: string, baseUrl = getWaitlistBaseUrl()):
       preheader:
         'Potwierdź udział ucznia w liście startowej i odbierz kod -50% na pierwsze 2 miesiące Pass E8 Pro.',
       bodyHtml: `
-        <h1 class="email-h1" style="margin:0 0 12px 0;font-family:${emailFontSans};font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#F8FAFC;">
+        <h1 class="email-h1" style="margin:0 0 12px 0;font-family:${emailFontSans};font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#F8FAFC;">
           Potwierdź zapis na listę startową
         </h1>
-        <p style="margin:0 0 22px 0;font-family:${emailFontSans};font-size:15px;line-height:1.65;color:#CBD5E1;">
+        <p style="margin:0 0 24px 0;font-family:${emailFontSans};font-size:15px;line-height:1.65;color:#CBD5E1;">
           Ten adres został podany jako e-mail rodzica lub opiekuna przy zapisie ucznia do aplikacji
           <strong style="color:#F8FAFC;">Jasne.</strong> Po potwierdzeniu wyślemy kod na
-          <strong style="color:#E8C440;">Pass E8 Pro ze zniżką 50% na pierwsze 2 miesiące</strong>.
+          <strong style="color:#F7D74C;">Pass E8 Pro ze zniżką 50% na pierwsze 2&nbsp;miesiące</strong>.
         </p>
 
-        <table role="presentation" class="email-cta-table" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;border-collapse:separate;">
+        <table role="presentation" class="email-cta-table" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;border-collapse:separate;">
           <tr>
-            <td align="center" bgcolor="#E8C440" style="background-color:#E8C440;border:1px solid #B5920A;border-bottom:4px solid #B5920A;border-radius:12px;">
+            <td align="center" bgcolor="#E8C440" style="background-color:#E8C440;border:1px solid #B5920A;border-bottom:3px solid #B5920A;border-radius:12px;">
               <a class="email-cta" href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-family:${emailFontSans};font-size:15px;font-weight:800;line-height:1.2;color:#0B0F17;text-decoration:none;">
                 Potwierdź zapis na liście
               </a>
@@ -245,7 +256,7 @@ function buildGuardianEmail(confirmUrl: string, baseUrl = getWaitlistBaseUrl()):
           </tr>
         </table>
 
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 24px 0;border-collapse:collapse;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0;border-collapse:collapse;">
           <tr>
             <td style="padding:0;font-family:${emailFontSans};font-size:12px;line-height:1.6;color:#94A3B8;">
               Link jest ważny przez <strong style="color:#CBD5E1;">7 dni</strong>. Jeśli przycisk nie działa, skopiuj poniższy adres do przeglądarki:<br>
@@ -254,9 +265,11 @@ function buildGuardianEmail(confirmUrl: string, baseUrl = getWaitlistBaseUrl()):
           </tr>
         </table>
 
+        ${renderSectionDivider()}
+
         ${renderFeatureCard('Co zyskuje uczeń w aplikacji Jasne.', baseUrl)}
 
-        <p style="margin:20px 0 0 0;font-family:${emailFontSans};font-size:12px;line-height:1.55;color:#94A3B8;">
+        <p style="margin:20px 0 0 0;font-family:${emailFontSans};font-size:12px;line-height:1.6;color:#94A3B8;">
           Jeśli to nie Ty ani Twoje dziecko zgłaszało zapis, po prostu zignoruj tę wiadomość.
         </p>
       `.trim(),
@@ -276,62 +289,53 @@ function buildWelcomeEmail(
   const promoLine = promoReserved
     ? `Zarezerwowaliśmy dla Ciebie ofertę ${WAITLIST_PROMO_LABEL}.`
     : 'Powiadomimy Cię w dniu premiery aplikacji.';
-  const reservation = promoReserved && promoCode
-    ? `Kod rezerwacji: ${promoCode}. Od premiery kod daje 50% zniżki na pierwsze 2 miesiące Pass E8 Pro.`
-    : '';
+  const nextStepText =
+    'Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz tego kodu, aby aktywować -50% na pierwsze 2 miesiące Pass E8 Pro.';
   const subject = promoReserved
     ? `Jesteś na liście startowej Jasne. | ${WAITLIST_PROMO_LABEL}`
     : 'Jesteś na liście startowej Jasne.';
   const safeCode = promoCode ? escapeHtml(promoCode) : '';
-  const openCodeUrl = escapeHtml(`${baseUrl}/#rezerwacja`);
 
   const promoCardHtml = promoReserved && safeCode
     ? `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131C2E" style="width:100%;margin:0 0 22px 0;background-color:#131C2E;border:1px solid #E8C440;border-radius:16px;border-collapse:separate;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131C2E" style="width:100%;margin:0;background-color:#131C2E;border:1px solid rgba(232,196,64,0.28);border-radius:16px;border-collapse:separate;">
         <tr>
-          <td style="padding:22px 20px;font-family:${emailFontSans};">
+          <td style="padding:22px 22px 20px 22px;font-family:${emailFontSans};">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 14px 0;border-collapse:collapse;">
               <tr>
                 <td align="center" style="padding:0;">
-                  <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#232013;border:1px solid #8A7114;font-family:${emailFontSans};font-size:12px;line-height:1.3;font-weight:700;color:#F7D74C;">
-                    Pass E8 Pro &middot; -50% na pierwsze 2 miesiące
+                  <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:rgba(232,196,64,0.1);border:1px solid rgba(232,196,64,0.24);font-family:${emailFontSans};font-size:12px;line-height:1.3;font-weight:700;color:#F7D74C;">
+                    Pass E8 Pro &middot; -50% na pierwsze 2&nbsp;miesiące
                   </span>
                 </td>
               </tr>
             </table>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#070A0F" style="width:100%;background-color:#070A0F;border:1px dashed #E8C440;border-radius:12px;border-collapse:separate;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#090D16" style="width:100%;background-color:#090D16;border:1px dashed rgba(232,196,64,0.48);border-radius:12px;border-collapse:separate;">
               <tr>
-                <td align="center" style="padding:18px 14px;">
+                <td align="center" style="padding:18px 16px;">
                   <span class="email-code" style="display:inline-block;font-family:${emailFontMono};font-size:26px;line-height:1.25;font-weight:800;letter-spacing:0.12em;color:#F8FAFC;user-select:all;-webkit-user-select:all;-moz-user-select:all;cursor:text;white-space:nowrap;">${safeCode}</span>
                 </td>
               </tr>
             </table>
-            <p style="margin:10px 0 18px 0;text-align:center;font-size:12px;line-height:1.5;color:#94A3B8;">
-              Kliknij lub przytrzymaj kod powyżej, aby go zaznaczyć i skopiować.
+            <p style="margin:10px 0 0 0;text-align:center;font-family:${emailFontSans};font-size:12px;line-height:1.5;color:#94A3B8;">
+              Kliknij lub przytrzymaj kod, aby go zaznaczyć i skopiować.
             </p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 16px 0;border-collapse:collapse;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:16px 0 0 0;border-collapse:collapse;">
               <tr>
-                <td align="center" style="padding:0;">
-                  <table role="presentation" class="email-cta-table" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:separate;">
-                    <tr>
-                      <td align="center" bgcolor="#E8C440" style="background-color:#E8C440;border:1px solid #B5920A;border-bottom:4px solid #B5920A;border-radius:12px;">
-                        <a class="email-cta" href="${openCodeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 24px;font-family:${emailFontSans};font-size:14px;font-weight:800;line-height:1.2;color:#0B0F17;text-decoration:none;">
-                          Otwórz swój kod na e8jasne.pl
-                        </a>
-                      </td>
-                    </tr>
-                  </table>
+                <td style="padding:16px 0 0 0;border-top:1px solid #1E293B;text-align:center;font-family:${emailFontSans};font-size:13px;line-height:1.6;color:#CBD5E1;">
+                  Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz tego kodu, aby aktywować -50% na pierwsze 2&nbsp;miesiące Pass E8 Pro.
                 </td>
               </tr>
             </table>
-            <p style="margin:0;text-align:center;font-size:13px;line-height:1.55;color:#CBD5E1;">
-              Kod rezerwacji: ${safeCode}. Zachowaj tę wiadomość, aby aktywować zniżkę w dniu premiery aplikacji.
-            </p>
           </td>
         </tr>
       </table>
     `.trim()
     : '';
+
+  const introHtml = promoReserved && safeCode
+    ? 'Dziękujemy za zapis. Twoja zniżka na start jest już zarezerwowana. Poniżej znajdziesz swój kod.'
+    : `Dziękujemy za zapis. ${escapeHtml(promoLine)}`;
 
   return {
     subject,
@@ -340,7 +344,7 @@ function buildWelcomeEmail(
       '',
       'Potwierdzamy Twój zapis na listę startową Jasne. (Egzamin ósmoklasisty).',
       promoLine,
-      ...(reservation ? [reservation, `Strona zapisu: ${baseUrl}/#rezerwacja`] : []),
+      ...(promoReserved && promoCode ? ['', `Twój kod: ${promoCode}`, nextStepText] : []),
       '',
       'W aplikacji czekają na Ciebie:',
       ...APP_HIGHLIGHTS.map((item) => `- ${item}`),
@@ -356,18 +360,20 @@ function buildWelcomeEmail(
         ? `Kod ${safeCode} na -50% w Pass E8 Pro jest gotowy. Zachowaj go do dnia premiery.`
         : 'Potwierdzamy Twój zapis na listę startową Jasne. Odezwiemy się w dniu premiery.',
       bodyHtml: `
-        <h1 class="email-h1" style="margin:0 0 12px 0;font-family:${emailFontSans};font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#F8FAFC;">
+        <h1 class="email-h1" style="margin:0 0 12px 0;font-family:${emailFontSans};font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#F8FAFC;">
           Masz miejsce na liście startowej
         </h1>
-        <p style="margin:0 0 22px 0;font-family:${emailFontSans};font-size:15px;line-height:1.65;color:#CBD5E1;">
-          Dziękujemy za zapis. ${escapeHtml(promoLine).replace('(2 mies.)', '(2&nbsp;mies.)')}
+        <p style="margin:0 0 24px 0;font-family:${emailFontSans};font-size:15px;line-height:1.65;color:#CBD5E1;">
+          ${introHtml}
         </p>
 
         ${promoCardHtml}
 
+        ${promoCardHtml ? renderSectionDivider() : ''}
+
         ${renderFeatureCard('Co czeka na Ciebie po starcie', baseUrl)}
 
-        <p style="margin:20px 0 0 0;font-family:${emailFontSans};font-size:12px;line-height:1.55;color:#94A3B8;">
+        <p style="margin:20px 0 0 0;font-family:${emailFontSans};font-size:12px;line-height:1.6;color:#94A3B8;">
           Bez zobowiązań i bez podawania karty płatniczej. Odezwiemy się w dniu premiery.
         </p>
       `.trim(),

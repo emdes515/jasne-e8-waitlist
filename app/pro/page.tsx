@@ -7,10 +7,36 @@ import { FreeAccountAction, WaitlistPageFooter, WaitlistPageHeader, WaitlistThem
 import { ShareGuardianInfoButton } from './ShareGuardianInfoButton';
 import styles from './pro.module.css';
 
+const proTitle = 'Plany nauki i Pass E8 Pro | Jasne. E8';
+const proDescription =
+  'Porównaj darmowe konto ucznia i Pass E8 Pro: matematyka, polski, angielski, arkusze E8, nagrania audio i pomoc AI Tutora Lumi krok po kroku.';
+
 export const metadata: Metadata = {
-  title: 'Porównanie planów | JASNE E8',
-  description:
-    'Przygotowanie do Egzaminu Ósmoklasisty (E8): matematyka, język polski, język angielski, AI Tutor i arkusze E8 dostępne od premiery. Zobacz darmowe konto i Pass E8 Pro.',
+  title: proTitle,
+  description: proDescription,
+  alternates: { canonical: '/pro' },
+  openGraph: {
+    title: proTitle,
+    description: proDescription,
+    url: 'https://www.e8jasne.pl/pro',
+    siteName: 'Jasne.',
+    locale: 'pl_PL',
+    type: 'website',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Jasne. E8 — Przygotuj się do E8 bez stresu',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: proTitle,
+    description: proDescription,
+    images: ['/twitter-image'],
+  },
 };
 
 const freeFeatures = [

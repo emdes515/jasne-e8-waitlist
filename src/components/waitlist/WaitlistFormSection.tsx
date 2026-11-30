@@ -18,98 +18,12 @@ import { LumiMascot } from '../mascot/LumiMascot';
 import { TactileButton } from '../ui/TactileButton';
 import { SPRING_SNAPPY } from '../../lib/motionPresets';
 import { useHydrationSafeReducedMotion } from '../../lib/useHydrationSafeReducedMotion';
-
-interface SubmitSuccessState {
-  status: WaitlistStatus;
-  promoReserved: boolean;
-  promoCode?: string;
-  alreadyRegistered: boolean;
-  emailSent: boolean;
-  restoredFromLocal?: boolean;
-}
-
-const WAITLIST_STORAGE_KEY = 'jasne_waitlist_submission_v1';
-const WAITLIST_STORAGE_EVENT = 'jasne-waitlist-storage-change';
-const PENDING_GUARDIAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-interface StoredWaitlistSubmission {
-  status: WaitlistStatus;
-  promoReserved: boolean;
-  promoCode?: string;
-  savedAt: number;
-}
-
-let cachedStorageRaw: string | null | undefined;
-let cachedStorageSnapshot: SubmitSuccessState | null = null;
-
-function parseStoredWaitlistSubmission(raw: string | null): SubmitSuccessState | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<StoredWaitlistSubmission> | null;
-    if (!parsed || (parsed.status !== 'confirmed' && parsed.status !== 'pending_guardian')) {
-      return null;
-    }
-    if (
-      parsed.status === 'pending_guardian' &&
-      typeof parsed.savedAt === 'number' &&
-      Date.now() - parsed.savedAt > PENDING_GUARDIAN_TTL_MS
-    ) {
-      return null;
-    }
-    return {
-      status: parsed.status,
-      promoReserved: Boolean(parsed.promoReserved),
-      promoCode: typeof parsed.promoCode === 'string' && parsed.promoCode.trim() ? parsed.promoCode : undefined,
-      alreadyRegistered: true,
-      emailSent: false,
-      restoredFromLocal: true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function getStoredWaitlistSnapshot(): SubmitSuccessState | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(WAITLIST_STORAGE_KEY);
-    if (raw === cachedStorageRaw) return cachedStorageSnapshot;
-    cachedStorageRaw = raw;
-    cachedStorageSnapshot = parseStoredWaitlistSubmission(raw);
-    return cachedStorageSnapshot;
-  } catch {
-    return null;
-  }
-}
-
-function subscribeWaitlistStorage(onStoreChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const handleChange = () => onStoreChange();
-  window.addEventListener('storage', handleChange);
-  window.addEventListener(WAITLIST_STORAGE_EVENT, handleChange);
-  return () => {
-    window.removeEventListener('storage', handleChange);
-    window.removeEventListener(WAITLIST_STORAGE_EVENT, handleChange);
-  };
-}
-
-function writeStoredWaitlistSubmission(data: Pick<SubmitSuccessState, 'status' | 'promoReserved' | 'promoCode'>) {
-  if (typeof window === 'undefined') return;
-  try {
-    const existing = getStoredWaitlistSnapshot();
-    const promoCode = data.promoCode ?? (data.status === 'confirmed' ? existing?.promoCode : undefined);
-    const payload: StoredWaitlistSubmission = {
-      status: data.status,
-      promoReserved: data.promoReserved,
-      ...(promoCode ? { promoCode } : {}),
-      savedAt: Date.now(),
-    };
-    window.localStorage.setItem(WAITLIST_STORAGE_KEY, JSON.stringify(payload));
-    window.dispatchEvent(new Event(WAITLIST_STORAGE_EVENT));
-  } catch {
-    // Ignore storage quota or private mode failures
-  }
-}
+import {
+  getStoredWaitlistSnapshot,
+  subscribeWaitlistStorage,
+  type WaitlistSuccessState,
+  writeStoredWaitlistSubmission,
+} from './waitlistStorage';
 
 const ROLE_OPTIONS: ReadonlyArray<{ id: WaitlistRole; label: string }> = [
   { id: 'parent_guardian', label: 'Jestem rodzicem' },
@@ -147,7 +61,7 @@ export function WaitlistFormSection() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<'email' | 'terms' | null>(null);
-  const [submittedSuccess, setSubmittedSuccess] = useState<SubmitSuccessState | null>(null);
+  const [submittedSuccess, setSubmittedSuccess] = useState<WaitlistSuccessState | null>(null);
   const [showFormOverride, setShowFormOverride] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -183,6 +97,37 @@ export function WaitlistFormSection() {
       successHeadingRef.current?.focus();
     }
   }, [submittedSuccess]);
+
+  useEffect(() => {
+    const statusToken = storedSuccess?.status === 'pending_guardian' ? storedSuccess.statusToken : undefined;
+    if (!statusToken) return;
+    let active = true;
+    const syncGuardianStatus = async () => {
+      try {
+        const res = await fetch(`/api/waitlist/status?token=${encodeURIComponent(statusToken)}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok || !active) return;
+        const json = (await res.json().catch(() => null)) as
+          | { ok?: boolean; status?: WaitlistStatus; promoReserved?: boolean; promoCode?: string }
+          | null;
+        if (active && json?.ok && json.status === 'confirmed') {
+          writeStoredWaitlistSubmission({
+            status: 'confirmed',
+            promoReserved: Boolean(json.promoReserved),
+            promoCode: json.promoCode,
+            guardianConfirmed: true,
+          });
+        }
+      } catch {
+        // Ignore transient network errors when syncing status
+      }
+    };
+    void syncGuardianStatus();
+    return () => {
+      active = false;
+    };
+  }, [storedSuccess?.status, storedSuccess?.statusToken]);
 
   const handleRoleChange = (nextRole: WaitlistRole) => {
     setRole(nextRole);
@@ -290,6 +235,7 @@ export function WaitlistFormSection() {
             status?: WaitlistStatus;
             promoReserved?: boolean;
             promoCode?: string;
+            statusToken?: string;
             alreadyRegistered?: boolean;
             emailSent?: boolean;
             storageMode?: WaitlistStorageMode;
@@ -310,10 +256,11 @@ export function WaitlistFormSection() {
         return;
       }
 
-      const nextSuccess: SubmitSuccessState = {
+      const nextSuccess: WaitlistSuccessState = {
         status: json.status,
         promoReserved: Boolean(json.promoReserved),
         promoCode: json.promoCode,
+        statusToken: json.statusToken,
         alreadyRegistered: Boolean(json.alreadyRegistered),
         emailSent: Boolean(json.emailSent),
       };
@@ -396,9 +343,11 @@ export function WaitlistFormSection() {
                     }`}
                   >
                     {successData.status === 'confirmed'
-                      ? successData.alreadyRegistered
-                        ? 'Już na liście'
-                        : 'Miejsce zarezerwowane'
+                      ? successData.guardianConfirmed
+                        ? 'Potwierdzone przez rodzica'
+                        : successData.alreadyRegistered
+                          ? 'Już na liście'
+                          : 'Miejsce zarezerwowane'
                       : 'Czeka na rodzica'}
                   </span>
                 </div>
@@ -408,27 +357,27 @@ export function WaitlistFormSection() {
                   className="mt-2 text-lg font-extrabold font-display text-[var(--text-primary)] outline-none"
                 >
                   {successData.status === 'confirmed'
-                    ? successData.restoredFromLocal
-                      ? 'Jesteś już na\u00A0liście startowej'
-                      : successData.alreadyRegistered
-                        ? successData.emailSent
-                          ? 'Twój zapis jest aktywny — wysłaliśmy zaległy e-mail'
-                          : 'Ten adres jest już na\u00A0liście startowej'
-                        : 'Sprawdź swoją skrzynkę'
-                    : successData.alreadyRegistered
-                      ? 'Wysłaliśmy już wiadomość do\u00A0rodzica'
-                      : 'Wysłaliśmy wiadomość do\u00A0rodzica'}
+                    ? successData.guardianConfirmed
+                      ? 'Rodzic zaakceptował zapis! Twój kod czeka na\u00A0Ciebie'
+                      : successData.restoredFromLocal
+                        ? 'Jesteś już na\u00A0liście startowej'
+                        : successData.alreadyRegistered
+                          ? successData.emailSent
+                            ? 'Twój zapis jest aktywny — wysłaliśmy zaległy e-mail'
+                            : 'Ten adres jest już na\u00A0liście startowej'
+                          : 'Sprawdź swoją skrzynkę'
+                    : 'Wysłaliśmy wiadomość do\u00A0rodzica'}
                 </h3>
                 <p className="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {successData.status === 'confirmed'
                     ? successData.alreadyRegistered && !successData.emailSent
                       ? successData.promoReserved
-                        ? 'Nie wysłaliśmy kolejnego maila — Twoje miejsce oraz zniżka -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro są już zapisane. Odezwiemy się w\u00A0dniu premiery.'
-                        : 'Nie wysłaliśmy kolejnego maila — ten adres jest już zapisany na\u00A0liście startowej. Odezwiemy się w\u00A0dniu premiery.'
+                        ? 'Nie wysłaliśmy kolejnego maila — Twoje miejsce oraz zniżka -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro są już zapisane. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu.'
+                        : 'Nie wysłaliśmy kolejnego maila — ten adres jest już zapisany na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja będzie gotowa.'
                       : successData.promoReserved
-                        ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Zarezerwowany kod -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro aktywujesz w\u00A0dniu premiery.'
-                        : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Odezwiemy się w\u00A0dniu premiery.'
-                    : 'Wysłaliśmy na\u00A0e-mail rodzica lub opiekuna link do\u00A0potwierdzenia zapisu i\u00A0rezerwacji kodu -50% na\u00A0Pass E8 Pro.'}
+                        ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu na\u00A0-50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro.'
+                        : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa.'
+                    : 'Wysłaliśmy na\u00A0e-mail rodzica lub opiekuna link do\u00A0potwierdzenia zapisu. Po\u00A0akceptacji Twój kod -50% będzie na\u00A0Ciebie czekał, a\u00A0w\u00A0dniu premiery wyślemy kolejnego maila z\u00A0informacją, że aplikacja jest gotowa.'}
                 </p>
                 {successData.status === 'confirmed' && successData.promoCode && (
                   <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-control)] px-3.5 py-2.5">
