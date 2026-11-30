@@ -47,6 +47,8 @@ test('app/apple-icon.png i public/icons/*.png istnieją z poprawną sygnaturą P
     resolve(ROOT, 'public', 'icons', 'icon-192.png'),
     resolve(ROOT, 'public', 'icons', 'icon-512.png'),
     resolve(ROOT, 'public', 'icons', 'icon-maskable-512.png'),
+    resolve(ROOT, 'public', 'email', 'jasne-email-header.png'),
+    resolve(ROOT, 'public', 'email', 'lumi-badge.png'),
   ];
 
   for (const filePath of paths) {

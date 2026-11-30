@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { getWaitlistSiteOrigin, parseWaitlistMailFrom, sendWaitlistEmail } from './waitlistMailer';
+import { getWaitlistBaseUrl, getWaitlistSiteOrigin, parseWaitlistMailFrom, sendWaitlistEmail } from './waitlistMailer';
 import { checkWaitlistRateLimit } from './waitlistRateLimit';
 import {
   generateUniquePromoCode,
@@ -553,6 +553,8 @@ test('Adres linków jest kanoniczny na produkcji, a localhost działa lokalnie b
   assert.equal(getWaitlistSiteOrigin(requestUrl, { NEXT_PUBLIC_SITE_URL: ' https://e8jasne.pl/ ' }), 'https://e8jasne.pl');
   assert.equal(getWaitlistSiteOrigin('http://localhost:3000/api/waitlist', { NODE_ENV: 'development' }), 'http://localhost:3000');
   assert.equal(getWaitlistSiteOrigin('http://localhost:3000/api/waitlist', { NODE_ENV: 'production' }), 'https://e8jasne.pl');
+  assert.equal(getWaitlistBaseUrl({}), 'https://e8jasne.pl');
+  assert.equal(getWaitlistBaseUrl({ NEXT_PUBLIC_SITE_URL: 'https://www.e8jasne.pl/' }), 'https://www.e8jasne.pl');
 });
 
 const mailEnvKeys = [
@@ -583,6 +585,10 @@ test('Szablony poczty używają Pass E8 Pro, kanonicznego adresu i oddzielają z
       assert.equal(delivery.from, 'Jasne. <kontakt@e8jasne.pl>');
       assert.match(delivery.html, /<table[^>]+role="presentation"/);
       assert.match(delivery.html, /bgcolor="#070A0F"/);
+      assert.match(delivery.html, /https:\/\/e8jasne\.pl\/email\/jasne-email-header\.png/);
+      assert.match(delivery.html, /https:\/\/e8jasne\.pl\/email\/lumi-badge\.png/);
+      assert.match(delivery.html, /alt="Jasne\. — Egzamin ósmoklasisty"/);
+      assert.doesNotMatch(delivery.html, /<svg|data:image\/svg|<script/i);
       for (const content of [delivery.text, delivery.html]) {
         assert.match(content, /https:\/\/e8jasne\.pl\/prywatnosc#regulamin/);
         assert.match(content, /kontakt@e8jasne\.pl/);
@@ -599,6 +605,8 @@ test('Szablony poczty używają Pass E8 Pro, kanonicznego adresu i oddzielają z
     assert.match(deliveries[1].subject, /Pass E8 Pro/);
     assert.match(deliveries[1].text, /Kod rezerwacji: J8-A234-B567/);
     assert.match(deliveries[1].html, /Kod rezerwacji: J8-A234-B567/);
+    assert.match(deliveries[1].html, /user-select:all/);
+    assert.match(deliveries[1].html, /https:\/\/e8jasne\.pl\/#rezerwacja/);
     assert.equal(deliveries[2].subject, 'Jesteś na liście startowej Jasne.');
     assert.doesNotMatch(deliveries[2].html, /Pass E8 Pro/);
   } finally {
