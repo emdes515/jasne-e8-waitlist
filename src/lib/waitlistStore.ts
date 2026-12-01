@@ -10,11 +10,13 @@ import {
   generateUniquePromoCode,
   hashPromoCode,
   hashWaitlistValue,
+  isValidStatusToken,
   normalizePromoCode,
   WAITLIST_CAMPAIGN,
   WAITLIST_OFFER_CODE,
   WAITLIST_POLICY_VERSION,
   WAITLIST_PROMO_LABEL,
+  WAITLIST_TOKEN_TTL_MS,
   type ValidatedGuardianConfirmInput,
   type ValidatedWaitlistInput,
   type WaitlistEntryRecord,
@@ -348,6 +350,25 @@ export async function registerWaitlistEntry(
     };
   }
 
+function assertNotPendingGuardianBypass(
+  existing: StoredWaitlistEntry | undefined,
+  nextStatus: WaitlistStatus,
+  nowMs: number,
+) {
+  if (
+    existing?.status === 'pending_guardian' &&
+    typeof existing.expiresAt === 'number' &&
+    existing.expiresAt > nowMs &&
+    nextStatus !== 'pending_guardian'
+  ) {
+    throw new WaitlistStoreError(
+      409,
+      'guardian_confirmation_pending',
+      'Ten adres oczekuje na potwierdzenie rodzica lub opiekuna z linka wysłanego na e-mail.',
+    );
+  }
+}
+
   if (backend.mode === 'local_preview') {
     return withLocalStoreLock(async () => {
       const store = await readLocalStore(backend.filePath);
@@ -370,6 +391,7 @@ export async function registerWaitlistEntry(
         }
         return duplicate(existing);
       }
+      assertNotPendingGuardianBypass(existing, input.status, nowMs);
 
       if (input.status === 'pending_guardian') {
         const { entry, token, result } = pending(existing);
@@ -415,6 +437,7 @@ export async function registerWaitlistEntry(
       }
       return duplicate(existing);
     }
+    assertNotPendingGuardianBypass(existing, input.status, nowMs);
 
     if (input.status === 'pending_guardian') {
       const { entry, token, result } = pending(existing);
@@ -847,32 +870,28 @@ export async function findWaitlistEntryByPromoCode(
   return (fallback.docs[0]?.data() as WaitlistEntryRecord | undefined) ?? null;
 }
 
-const STATUS_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export async function getWaitlistEntryStatusByToken(
   statusToken: string,
   options?: WaitlistStoreOptions,
-): Promise<{ ok: true; status: WaitlistStatus; promoReserved: boolean; promoCode?: string } | null> {
-  const token = statusToken.trim();
-  if (!STATUS_TOKEN_PATTERN.test(token)) return null;
+): Promise<{ status: WaitlistStatus } | null> {
+  if (!isValidStatusToken(statusToken)) return null;
 
   const backend = getActiveBackend(options);
   let entry: StoredWaitlistEntry | undefined;
 
   if (backend.mode === 'local_preview') {
     const store = await readLocalStore(backend.filePath);
-    entry = Object.values(store.entries).find((item) => item.guardianStatusToken === token);
+    entry = Object.values(store.entries).find((item) => item.guardianStatusToken === statusToken);
   } else {
     const db = getFirebaseAdminFirestore(backend.adminApp);
-    const snap = await db.collection('waitlist_entries').where('guardianStatusToken', '==', token).limit(1).get();
+    const snap = await db.collection('waitlist_entries').where('guardianStatusToken', '==', statusToken).limit(1).get();
     entry = snap.docs[0]?.data() as StoredWaitlistEntry | undefined;
   }
 
   if (!entry) return null;
-  return {
-    ok: true,
-    status: entry.status,
-    promoReserved: Boolean(entry.promoReserved),
-    ...(entry.status === 'confirmed' && entry.promoCode ? { promoCode: entry.promoCode } : {}),
-  };
+  const expiresAt = entry.status === 'pending_guardian'
+    ? entry.expiresAt ?? entry.updatedAt + WAITLIST_TOKEN_TTL_MS
+    : (entry.confirmedAt ?? entry.updatedAt) + WAITLIST_TOKEN_TTL_MS;
+  const nowMs = options?.now?.() ?? Date.now();
+  return expiresAt > nowMs ? { status: entry.status } : null;
 }

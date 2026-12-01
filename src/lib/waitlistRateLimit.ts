@@ -72,7 +72,9 @@ export async function checkSharedWaitlistRateLimit(
   if (!Number.isFinite(maxRequests) || maxRequests <= 0) return false;
 
   const adminApp = getFirebaseAdminApp();
-  if (!adminApp) return checkWaitlistRateLimit(scope, key, maxRequests, windowMs);
+  if (!adminApp) {
+    return process.env.NODE_ENV === 'production' ? null : checkWaitlistRateLimit(scope, key, maxRequests, windowMs);
+  }
 
   const bucketKey = createHash('sha256').update(JSON.stringify([scope, key])).digest('hex');
   try {
@@ -100,7 +102,7 @@ export async function checkSharedWaitlistRateLimit(
     const code = error && typeof error === 'object' && 'code' in error
       ? String((error as { code?: unknown }).code)
       : error instanceof Error ? error.name : 'unknown';
-    console.warn(`[waitlistRateLimit] Shared limiter fallback (${scope}):`, code);
-    return checkWaitlistRateLimit(scope, key, maxRequests, windowMs);
+    console.warn(`[waitlistRateLimit] Shared limiter unavailable (${scope}):`, code);
+    return process.env.NODE_ENV === 'production' ? null : checkWaitlistRateLimit(scope, key, maxRequests, windowMs);
   }
 }

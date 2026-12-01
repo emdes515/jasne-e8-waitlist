@@ -7,13 +7,20 @@ const waitlistPaths = new Set([
   '/favicon.ico', '/icon.svg', '/apple-icon.png', '/sw.js', '/.well-known/assetlinks.json', '/_next/image',
 ]);
 
+const tokenPaths = new Set(['/waitlist/potwierdz', '/api/waitlist/confirm', '/api/waitlist/status']);
+
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname.replace(/\/+$/, '') || '/';
   if (process.env.NEXT_PUBLIC_ENABLE_APP === 'true' || waitlistPaths.has(pathname) || pathname.startsWith('/icons/') || pathname.startsWith('/email/')) {
     if (request.nextUrl.pathname !== pathname) {
-      const canonicalUrl = request.nextUrl.clone();
+      const canonicalUrl = new URL(request.url);
       canonicalUrl.pathname = pathname;
-      return NextResponse.redirect(canonicalUrl, 308);
+      return NextResponse.redirect(canonicalUrl, {
+        status: 308,
+        ...(tokenPaths.has(pathname) ? {
+          headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
+        } : {}),
+      });
     }
     return NextResponse.next();
   }

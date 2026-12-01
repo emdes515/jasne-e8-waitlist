@@ -537,7 +537,8 @@ test('Nowe zgłoszenie opiekuna zastępuje poprzedni token, a aktywny token nie 
       promoEmailAccepted: true,
     });
     assert.ok(direct.ok && !direct.honeypot);
-    await registerWaitlistEntry(direct.data, options);
+    await assert.rejects(registerWaitlistEntry(direct.data, options), { code: 'guardian_confirmation_pending' });
+    await confirmGuardianWaitlistEntry(active, options);
     const saved = await fs.readFile(options.localFilePath, 'utf8');
     await assert.rejects(confirmGuardianWaitlistEntry(active, options), { code: 'already_used' });
     assert.equal(await fs.readFile(options.localFilePath, 'utf8'), saved);

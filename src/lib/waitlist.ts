@@ -29,8 +29,10 @@ const VALID_ROLES: readonly WaitlistRole[] = [
 const VALID_GRADES: readonly WaitlistGrade[] = ['grade8', 'grade7', 'other'];
 const VALID_SUBJECTS: readonly SubjectId[] = ['math', 'polish', 'english'];
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+const EMAIL_LOCAL_PATTERN = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const EMAIL_DOMAIN_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/;
+const CONFIRM_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
+const STATUS_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROMO_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const PROMO_CODE_FLEX_PATTERN = /^J8-?([2-9A-HJ-NP-Z]{4})-?([2-9A-HJ-NP-Z]{4})$/;
 
@@ -120,15 +122,13 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 /** Normalizes and validates an email address, returning null when invalid. */
 export function normalizeEmail(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
+  if (/[\u0000-\u001F\u007F]/.test(raw)) return null;
   const trimmed = raw.trim().toLowerCase();
   if (trimmed.length < 5 || trimmed.length > 254) return null;
-  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null;
-  if (!EMAIL_PATTERN.test(trimmed)) return null;
 
   const [local, domain, ...extra] = trimmed.split('@');
   if (!local || !domain || extra.length > 0) return null;
-  if (local.length > 64 || domain.length > 253) return null;
-  if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return null;
+  if (local.length > 64 || !EMAIL_LOCAL_PATTERN.test(local) || !EMAIL_DOMAIN_PATTERN.test(domain)) return null;
 
   return trimmed;
 }
@@ -220,7 +220,11 @@ export function isValidWaitlistGrade(raw: unknown): raw is WaitlistGrade {
 }
 
 export function isValidConfirmToken(raw: unknown): raw is string {
-  return typeof raw === 'string' && TOKEN_PATTERN.test(raw);
+  return typeof raw === 'string' && raw.length === 32 && CONFIRM_TOKEN_PATTERN.test(raw);
+}
+
+export function isValidStatusToken(raw: unknown): raw is string {
+  return typeof raw === 'string' && raw.length === 36 && STATUS_TOKEN_PATTERN.test(raw);
 }
 
 /** Validates incoming waitlist registration payloads across all 3 legal roles. */

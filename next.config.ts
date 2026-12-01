@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
       },
-      ...['/waitlist/potwierdz', '/api/waitlist/confirm'].map((source) => ({
+      ...['/waitlist/potwierdz', '/api/waitlist/confirm', '/api/waitlist/status'].map((source) => ({
         source,
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       })),

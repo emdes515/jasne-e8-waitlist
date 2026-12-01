@@ -6,7 +6,7 @@ import {
   validateWaitlistRegistrationInput,
 } from '../../../src/lib/waitlist';
 import { checkSharedWaitlistRateLimit, getClientIpKey } from '../../../src/lib/waitlistRateLimit';
-import { getWaitlistSiteOrigin, sendWaitlistEmail } from '../../../src/lib/waitlistMailer';
+import { getWaitlistSiteOrigin, sendWaitlistAdminNotificationEmail, sendWaitlistEmail } from '../../../src/lib/waitlistMailer';
 import {
   claimWaitlistWelcomeEmail,
   finishWaitlistWelcomeEmail,
@@ -124,6 +124,16 @@ export async function POST(request: Request) {
     }
     if (mailResult && !mailResult.sent && (process.env.NODE_ENV === 'production' || mailResult.provider !== 'none')) {
       return json({ ok: false, error: 'Nie udało się wysłać wiadomości e-mail. Spróbuj ponownie za chwilę.' }, 503);
+    }
+
+    if (!result.alreadyRegistered) {
+      await sendWaitlistAdminNotificationEmail({
+        maskedEmail: validated.data.maskedEmail,
+        role: validated.data.role,
+        status: result.status,
+        promoCode: result.status === 'confirmed' ? result.promoCode : undefined,
+        source: 'waitlist',
+      }).catch(() => undefined);
     }
 
     return json({

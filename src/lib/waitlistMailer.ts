@@ -489,7 +489,7 @@ async function sendViaSmtp(params: {
     host: params.host,
     port: params.port,
     secure: params.secure,
-    requireTLS: !params.secure && params.port === 587,
+    requireTLS: !params.secure,
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 10000,
@@ -567,14 +567,11 @@ async function tryDelivery(provider: DeliveryProvider, deliver: () => Promise<vo
  * Wysyła wiadomość e-mail listy startowej przez skonfigurowanego providera (SMTP / Resend / Brevo).
  * Gdy brak konfiguracji w środowisku lokalnym, nie blokuje zapisu i zwraca sent=false.
  */
-export async function sendWaitlistEmail(
-  input: SendWaitlistEmailInput,
+async function deliverEmailContent(
+  to: string,
+  content: { subject: string; text: string; html: string },
+  kindLabel: string,
 ): Promise<SendWaitlistEmailResult> {
-  const content =
-    input.kind === 'guardian_confirm'
-      ? buildGuardianEmail(input.confirmUrl)
-      : buildWelcomeEmail(input.promoReserved, input.promoCode);
-
   const smtpHost = process.env.SMTP_HOST?.trim();
   const smtpUser = process.env.SMTP_USER?.trim();
   const smtpPass = process.env.SMTP_PASS?.trim();
@@ -586,7 +583,7 @@ export async function sendWaitlistEmail(
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const brevoKey = process.env.BREVO_API_KEY?.trim();
   const { fromName, fromEmail, formattedFrom } = parseWaitlistMailFrom(process.env.WAITLIST_MAIL_FROM, contactEmail);
-  const smtpSenderEmail = smtpUser && normalizeEmail(smtpUser) ? smtpUser : fromEmail;
+  const smtpSenderEmail = normalizeEmail(smtpUser) ?? fromEmail;
   let provider: MailProvider = 'none';
 
   if (smtpHost && smtpUser && smtpPass) {
@@ -599,7 +596,7 @@ export async function sendWaitlistEmail(
       pass: smtpPass,
       from: `${fromName} <${smtpSenderEmail}>`,
       envelopeFrom: smtpSenderEmail,
-      to: input.to,
+      to,
       ...content,
     }));
     if (sent) return { sent, provider };
@@ -613,7 +610,7 @@ export async function sendWaitlistEmail(
     const sent = await tryDelivery(provider, () => sendViaResend({
       apiKey: resendKey,
       from: formattedFrom,
-      to: input.to,
+      to,
       ...content,
     }));
     if (sent) return { sent, provider };
@@ -625,15 +622,93 @@ export async function sendWaitlistEmail(
       apiKey: brevoKey,
       fromEmail,
       fromName,
-      to: input.to,
+      to,
       ...content,
     }));
     if (sent) return { sent, provider };
   }
 
   if (provider === 'none' && process.env.NODE_ENV !== 'production') {
-    console.info(`[waitlist-mailer] Tryb lokalny. Pominięto wiadomość typu ${input.kind}.`);
+    console.info(`[waitlist-mailer] Tryb lokalny. Pominięto wiadomość typu ${kindLabel}.`);
   }
 
   return { sent: false, provider };
+}
+
+export async function sendWaitlistEmail(
+  input: SendWaitlistEmailInput,
+): Promise<SendWaitlistEmailResult> {
+  const to = normalizeEmail(input.to);
+  if (!to) return { sent: false, provider: 'none' };
+
+  const content =
+    input.kind === 'guardian_confirm'
+      ? buildGuardianEmail(input.confirmUrl)
+      : buildWelcomeEmail(input.promoReserved, input.promoCode);
+
+  return deliverEmailContent(to, content, input.kind);
+}
+
+const ROLE_LABELS_PL: Record<string, string> = {
+  parent_guardian: 'Rodzic / Opiekun (18+)',
+  student_16_plus: 'Uczeń 16+',
+  student_under_16: 'Uczeń <16 lat',
+};
+
+export async function sendWaitlistAdminNotificationEmail(input: {
+  maskedEmail: string;
+  role: string;
+  status: 'confirmed' | 'pending_guardian';
+  promoCode?: string;
+  source: 'waitlist' | 'guardian_confirm';
+}): Promise<SendWaitlistEmailResult> {
+  const to = normalizeEmail(process.env.WAITLIST_ADMIN_NOTIFY_EMAIL ?? '');
+  if (!to) return { sent: false, provider: 'none' };
+
+  const roleLabel = ROLE_LABELS_PL[input.role] ?? input.role;
+  const statusLabel =
+    input.status === 'confirmed'
+      ? input.source === 'guardian_confirm'
+        ? 'Potwierdzony przez rodzica (<16)'
+        : 'Potwierdzony na liście startowej'
+      : 'Oczekuje na potwierdzenie rodzica (<16)';
+  const safeMasked = escapeHtml(input.maskedEmail);
+  const safeRole = escapeHtml(roleLabel);
+  const safeStatus = escapeHtml(statusLabel);
+  const safeCode = input.promoCode ? escapeHtml(input.promoCode) : '—';
+  const subject =
+    input.status === 'confirmed'
+      ? `[Jasne. Waitlista] Nowy potwierdzony zapis (${roleLabel})`
+      : `[Jasne. Waitlista] Nowe zgłoszenie <16 (czeka na rodzica)`;
+
+  const text = [
+    'Nowe zgłoszenie na listę startową Jasne. E8:',
+    `Status: ${statusLabel}`,
+    `Rola: ${roleLabel}`,
+    `Adres (zamaskowany): ${input.maskedEmail}`,
+    `Kod -50%: ${input.promoCode ?? '—'}`,
+  ].join('\n');
+
+  const html = renderEmailShell({
+    title: subject,
+    preheader: `${statusLabel} · ${roleLabel} · ${input.maskedEmail}`,
+    baseUrl: getWaitlistBaseUrl(),
+    bodyHtml: `
+      <h1 class="email-h1" style="margin:0 0 12px 0;font-family:${emailFontSans};font-size:21px;line-height:1.25;font-weight:800;color:#F8FAFC;">
+        Nowy zapis na listę startową
+      </h1>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131C2E" style="width:100%;background-color:#131C2E;border:1px solid #1E293B;border-radius:14px;border-collapse:separate;">
+        <tr>
+          <td style="padding:18px 20px;font-family:${emailFontSans};font-size:14px;line-height:1.7;color:#CBD5E1;">
+            <div><strong style="color:#E8C440;">Status:</strong> ${safeStatus}</div>
+            <div><strong style="color:#E8C440;">Rola:</strong> ${safeRole}</div>
+            <div><strong style="color:#E8C440;">Adres:</strong> <span style="font-family:${emailFontMono};color:#F8FAFC;">${safeMasked}</span></div>
+            <div><strong style="color:#E8C440;">Kod -50%:</strong> <span style="font-family:${emailFontMono};color:#F8FAFC;">${safeCode}</span></div>
+          </td>
+        </tr>
+      </table>
+    `.trim(),
+  });
+
+  return deliverEmailContent(to, { subject, text, html }, 'admin_notify');
 }

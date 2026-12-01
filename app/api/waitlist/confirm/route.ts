@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import {
   isValidConfirmToken,
   validateGuardianConfirmInput,
-  WAITLIST_MAX_BODY_BYTES,
 } from '../../../../src/lib/waitlist';
+import { readWaitlistRequestBody } from '../../../../src/lib/waitlistRequestBody';
 import { checkSharedWaitlistRateLimit, getClientIpKey } from '../../../../src/lib/waitlistRateLimit';
-import { sendWaitlistEmail } from '../../../../src/lib/waitlistMailer';
+import { sendWaitlistAdminNotificationEmail, sendWaitlistEmail } from '../../../../src/lib/waitlistMailer';
 import {
   claimWaitlistWelcomeEmail,
   confirmGuardianWaitlistEntry,
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 function json(body: object, status = 200) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'private, no-store' },
+    headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
   });
 }
 
@@ -60,21 +60,9 @@ export async function POST(request: Request) {
   const rateLimitResponse = await checkRateLimit(request, 'post', 20);
   if (rateLimitResponse) return rateLimitResponse;
 
-  const contentLength = Number(request.headers.get('content-length'));
-  if (Number.isFinite(contentLength) && contentLength > WAITLIST_MAX_BODY_BYTES) {
-    return json({ ok: false, error: 'Żądanie przekracza dozwolony rozmiar.' }, 413);
-  }
-
-  const rawText = await request.text().catch(() => '');
-  if (!rawText || Buffer.byteLength(rawText, 'utf8') > WAITLIST_MAX_BODY_BYTES) {
-    return json(
-      {
-        ok: false,
-        error: rawText ? 'Żądanie przekracza dozwolony rozmiar.' : 'Brak danych potwierdzenia.',
-      },
-      rawText ? 413 : 400,
-    );
-  }
+  const rawText = await readWaitlistRequestBody(request);
+  if (rawText === null) return json({ ok: false, error: 'Żądanie przekracza dozwolony rozmiar.' }, 413);
+  if (!rawText) return json({ ok: false, error: 'Brak danych potwierdzenia.' }, 400);
 
   let body: unknown;
   try {
@@ -120,6 +108,13 @@ export async function POST(request: Request) {
   } finally {
     if (claimId) {
       await finishWaitlistWelcomeEmail(emailHash, claimId, emailSent).catch(() => undefined);
+      await sendWaitlistAdminNotificationEmail({
+        maskedEmail: result.maskedEmail,
+        role: 'student_under_16',
+        status: 'confirmed',
+        promoCode: result.promoCode,
+        source: 'guardian_confirm',
+      }).catch(() => undefined);
     }
   }
 

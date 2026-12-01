@@ -109,13 +109,12 @@ export function WaitlistFormSection() {
         });
         if (!res.ok || !active) return;
         const json = (await res.json().catch(() => null)) as
-          | { ok?: boolean; status?: WaitlistStatus; promoReserved?: boolean; promoCode?: string }
+          | { ok?: boolean; status?: WaitlistStatus }
           | null;
         if (active && json?.ok && json.status === 'confirmed') {
           writeStoredWaitlistSubmission({
             status: 'confirmed',
-            promoReserved: Boolean(json.promoReserved),
-            promoCode: json.promoCode,
+            promoReserved: true,
             guardianConfirmed: true,
           });
         }
@@ -370,13 +369,15 @@ export function WaitlistFormSection() {
                 </h3>
                 <p className="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {successData.status === 'confirmed'
-                    ? successData.alreadyRegistered && !successData.emailSent
-                      ? successData.promoReserved
-                        ? 'Nie wysłaliśmy kolejnego maila — Twoje miejsce oraz zniżka -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro są już zapisane. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu.'
-                        : 'Nie wysłaliśmy kolejnego maila — ten adres jest już zapisany na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja będzie gotowa.'
-                      : successData.promoReserved
-                        ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu na\u00A0-50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro.'
-                        : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa.'
+                    ? successData.guardianConfirmed
+                      ? 'Kod -50% na pierwsze 2 miesiące Pass E8 Pro trafi na adres e-mail rodzica lub opiekuna.'
+                      : successData.alreadyRegistered && !successData.emailSent
+                        ? successData.promoReserved
+                          ? 'Nie wysłaliśmy kolejnego maila — Twoje miejsce oraz zniżka -50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro są już zapisane. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu.'
+                          : 'Nie wysłaliśmy kolejnego maila — ten adres jest już zapisany na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja będzie gotowa.'
+                        : successData.promoReserved
+                          ? 'Wysłaliśmy potwierdzenie na\u00A0Twój adres e-mail. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa — wtedy użyjesz swojego kodu na\u00A0-50% na\u00A0pierwsze 2\u00A0miesiące Pass E8 Pro.'
+                          : 'Zapisaliśmy Twój adres na\u00A0liście startowej. Wyślemy Ci kolejnego maila, kiedy aplikacja Jasne. będzie gotowa.'
                     : 'Wysłaliśmy na\u00A0e-mail rodzica lub opiekuna link do\u00A0potwierdzenia zapisu. Po\u00A0akceptacji Twój kod -50% będzie na\u00A0Ciebie czekał, a\u00A0w\u00A0dniu premiery wyślemy kolejnego maila z\u00A0informacją, że aplikacja jest gotowa.'}
                 </p>
                 {successData.status === 'confirmed' && successData.promoCode && (
