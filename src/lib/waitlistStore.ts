@@ -4,6 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue, Timestamp, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import type { SubjectId } from '../types/domain';
 import { getFirebaseAdminApp, getFirebaseAdminFirestore } from './firebaseAdmin';
+
+if (typeof window !== 'undefined') {
+  throw new Error('Server-only module');
+}
 import {
   buildGuardianConfirmPath,
   generateGuardianConfirmToken,

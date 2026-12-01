@@ -4,7 +4,12 @@ import {
   validateGuardianConfirmInput,
 } from '../../../../src/lib/waitlist';
 import { readWaitlistRequestBody } from '../../../../src/lib/waitlistRequestBody';
-import { checkSharedWaitlistRateLimit, getClientIpKey } from '../../../../src/lib/waitlistRateLimit';
+import {
+  checkSharedWaitlistRateLimit,
+  checkWaitlistEmailCooldown,
+  checkWaitlistGlobalMailBudget,
+  getClientIpKey,
+} from '../../../../src/lib/waitlistRateLimit';
 import { sendWaitlistAdminNotificationEmail, sendWaitlistEmail } from '../../../../src/lib/waitlistMailer';
 import {
   claimWaitlistWelcomeEmail,
@@ -89,17 +94,23 @@ export async function POST(request: Request) {
   const { email, emailHash, ...result } = confirmation;
   let emailSent = false;
   let claimId: string | undefined;
+  let mailPermitted = false;
   try {
     const claim = await claimWaitlistWelcomeEmail(emailHash);
     if (claim.status === 'claimed') {
       claimId = claim.id;
-      const mailResult = await sendWaitlistEmail({
-        to: email,
-        kind: 'welcome_confirmed',
-        promoReserved: result.promoReserved,
-        promoCode: claim.promoCode ?? result.promoCode,
-      });
-      emailSent = mailResult.sent;
+      const emailAllowed = await checkWaitlistEmailCooldown(emailHash);
+      const globalBudgetAllowed = emailAllowed === true ? await checkWaitlistGlobalMailBudget() : false;
+      mailPermitted = emailAllowed === true && globalBudgetAllowed === true;
+      if (mailPermitted) {
+        const mailResult = await sendWaitlistEmail({
+          to: email,
+          kind: 'welcome_confirmed',
+          promoReserved: result.promoReserved,
+          promoCode: claim.promoCode ?? result.promoCode,
+        });
+        emailSent = mailResult.sent;
+      }
     } else if (claim.status === 'done') {
       emailSent = true;
     }
@@ -108,13 +119,15 @@ export async function POST(request: Request) {
   } finally {
     if (claimId) {
       await finishWaitlistWelcomeEmail(emailHash, claimId, emailSent).catch(() => undefined);
-      await sendWaitlistAdminNotificationEmail({
-        maskedEmail: result.maskedEmail,
-        role: 'student_under_16',
-        status: 'confirmed',
-        promoCode: result.promoCode,
-        source: 'guardian_confirm',
-      }).catch(() => undefined);
+      if (mailPermitted) {
+        await sendWaitlistAdminNotificationEmail({
+          maskedEmail: result.maskedEmail,
+          role: 'student_under_16',
+          status: 'confirmed',
+          promoCode: result.promoCode,
+          source: 'guardian_confirm',
+        }).catch(() => undefined);
+      }
     }
   }
 

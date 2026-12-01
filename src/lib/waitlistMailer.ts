@@ -1,5 +1,9 @@
 import { normalizeEmail, WAITLIST_PROMO_LABEL } from './waitlist';
 
+if (typeof window !== 'undefined') {
+  throw new Error('Server-only module');
+}
+
 const siteOrigin = 'https://e8jasne.pl';
 const contactEmail = 'kontakt@e8jasne.pl';
 const emailFontSans =

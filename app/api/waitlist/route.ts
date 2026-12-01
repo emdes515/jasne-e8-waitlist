@@ -5,7 +5,13 @@ import {
   WAITLIST_PROMO_LABEL,
   validateWaitlistRegistrationInput,
 } from '../../../src/lib/waitlist';
-import { checkSharedWaitlistRateLimit, getClientIpKey } from '../../../src/lib/waitlistRateLimit';
+import {
+  checkSharedWaitlistRateLimit,
+  checkWaitlistEmailCooldown,
+  checkWaitlistGlobalMailBudget,
+  getClientIpKey,
+  verifyWaitlistTurnstileToken,
+} from '../../../src/lib/waitlistRateLimit';
 import { getWaitlistSiteOrigin, sendWaitlistAdminNotificationEmail, sendWaitlistEmail } from '../../../src/lib/waitlistMailer';
 import {
   claimWaitlistWelcomeEmail,
@@ -25,8 +31,13 @@ function json(body: object, status = 200) {
   });
 }
 
-async function checkRateLimit(request: Request, method: 'get' | 'post', maxRequests: number) {
-  const allowed = await checkSharedWaitlistRateLimit(`waitlist:${method}`, getClientIpKey(request), maxRequests);
+async function checkRateLimit(
+  request: Request,
+  method: 'get' | 'post',
+  maxRequests: number,
+  ipKey = getClientIpKey(request),
+) {
+  const allowed = await checkSharedWaitlistRateLimit(`waitlist:${method}`, ipKey, maxRequests);
   if (allowed === null) {
     return json({ ok: false, error: 'Lista startowa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.' }, 503);
   }
@@ -51,7 +62,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const rateLimitResponse = await checkRateLimit(request, 'post', 12);
+  const clientIp = getClientIpKey(request);
+  const rateLimitResponse = await checkRateLimit(request, 'post', 12, clientIp);
   if (rateLimitResponse) return rateLimitResponse;
 
   const contentLength = Number(request.headers.get('content-length'));
@@ -91,6 +103,31 @@ export async function POST(request: Request) {
       alreadyRegistered: false,
       storageMode: getFirebaseAdminApp() ? 'firestore' : 'local_preview',
     });
+  }
+
+  const turnstileToken =
+    body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>).turnstileToken
+      : undefined;
+  const turnstile = await verifyWaitlistTurnstileToken(turnstileToken, clientIp);
+  if (!turnstile.ok) {
+    return json({ ok: false, error: turnstile.error }, turnstile.status);
+  }
+
+  const emailAllowed = await checkWaitlistEmailCooldown(validated.data.emailHash);
+  if (emailAllowed === null) {
+    return json({ ok: false, error: 'Lista startowa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.' }, 503);
+  }
+  if (!emailAllowed) {
+    return json({ ok: false, error: 'Wysłaliśmy już wiadomość na ten adres. Odczekaj kilka minut i spróbuj ponownie.' }, 429);
+  }
+
+  const globalBudgetAllowed = await checkWaitlistGlobalMailBudget();
+  if (globalBudgetAllowed === null) {
+    return json({ ok: false, error: 'Lista startowa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.' }, 503);
+  }
+  if (!globalBudgetAllowed) {
+    return json({ ok: false, error: 'Chwilowo obsługujemy bardzo dużo zgłoszeń. Spróbuj ponownie za kilka minut.' }, 429);
   }
 
   try {

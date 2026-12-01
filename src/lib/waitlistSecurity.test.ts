@@ -214,3 +214,285 @@ test('Lokalne reguły Firestore zabraniają klientom dostępu do danych waitlist
   }
   assert.match(rules, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;\s*\}/);
 });
+
+test('Per-emailHash cooldown blokuje list-bombing z wielu IP i chroni token potwierdzenia', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jasne-waitlist-cooldown-'));
+  const registerRoute = new URL('../../app/api/waitlist/route.ts', import.meta.url).href;
+  const confirmRoute = new URL('../../app/api/waitlist/confirm/route.ts', import.meta.url).href;
+  const limiter = new URL('./waitlistRateLimit.ts', import.meta.url).href;
+  const waitlistMod = new URL('./waitlist.ts', import.meta.url).href;
+  const storeMod = new URL('./waitlistStore.ts', import.meta.url).href;
+  try {
+    execFileSync(process.execPath, ['--eval', `
+      import assert from 'node:assert/strict';
+      import { POST as register } from ${JSON.stringify(registerRoute)};
+      import { POST as confirm } from ${JSON.stringify(confirmRoute)};
+      import { checkWaitlistEmailCooldown } from ${JSON.stringify(limiter)};
+      import { hashEmail, validateWaitlistRegistrationInput } from ${JSON.stringify(waitlistMod)};
+      import { registerWaitlistEntry } from ${JSON.stringify(storeMod)};
+
+      process.env.RESEND_API_KEY = 'test-resend-key';
+      let resendCalls = 0;
+      globalThis.fetch = async (url) => {
+        if (String(url) === 'https://api.resend.com/emails') {
+          resendCalls += 1;
+          return new Response(null, { status: 201 });
+        }
+        throw new Error('Unexpected fetch: ' + String(url));
+      };
+
+      const targetEmail = 'victim@example.invalid';
+      const makePost = (ip, body) => new Request('http://localhost/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify(body),
+      });
+
+      const r1 = await register(makePost('198.51.100.1', {
+        role: 'student_under_16',
+        guardianEmail: targetEmail,
+      }));
+      assert.equal(r1.status, 200);
+      assert.equal((await r1.json()).emailSent, true);
+
+      const r2 = await register(makePost('198.51.100.2', {
+        role: 'student_under_16',
+        guardianEmail: targetEmail,
+      }));
+      assert.equal(r2.status, 200);
+      assert.equal((await r2.json()).emailSent, true);
+
+      // 3. próba z zupełnie innego IP dla tego samego emailHash musi zostać zablokowana (429) bez wysyłki maila.
+      const r3 = await register(makePost('198.51.100.3', {
+        role: 'student_under_16',
+        guardianEmail: targetEmail,
+      }));
+      assert.equal(r3.status, 429);
+      assert.equal(resendCalls, 2);
+
+      // Bezpośredni checkWaitlistEmailCooldown odrzuca pusty hash i izoluje inne adresy.
+      assert.equal(await checkWaitlistEmailCooldown('   '), false);
+      assert.equal(await checkWaitlistEmailCooldown(hashEmail('other@example.invalid'), 1), true);
+      assert.equal(await checkWaitlistEmailCooldown(hashEmail('other@example.invalid'), 1), false);
+
+      // Gdy emailHash wyczerpał cooldown (2/2), potwierdzenie opiekuna przez /api/waitlist/confirm
+      // nadal utrwala zgodę i zwraca kod promocyjny, ale nie wysyła 3. maila (emailSent: false).
+      const directPending = validateWaitlistRegistrationInput({
+        role: 'student_under_16',
+        guardianEmail: 'confirm-throttled@example.invalid',
+      });
+      assert.ok(directPending.ok && !directPending.honeypot);
+      const storedPending = await registerWaitlistEntry(directPending.data);
+      assert.equal(storedPending.status, 'pending_guardian');
+      const token = new URL('http://localhost' + storedPending.confirmPath).searchParams.get('token');
+      assert.equal(await checkWaitlistEmailCooldown(directPending.data.emailHash, 2), true);
+      assert.equal(await checkWaitlistEmailCooldown(directPending.data.emailHash, 2), true);
+
+      const confirmRes = await confirm(new Request('http://localhost/api/waitlist/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.4' },
+        body: JSON.stringify({
+          token,
+          guardianAuthorityConfirmed: true,
+          waitlistNoticeAccepted: true,
+          promoEmailAccepted: true,
+        }),
+      }));
+      assert.equal(confirmRes.status, 200);
+      const confirmBody = await confirmRes.json();
+      assert.equal(confirmBody.ok, true);
+      assert.equal(confirmBody.status, 'confirmed');
+      assert.match(confirmBody.promoCode, /^J8-/);
+      assert.equal(confirmBody.emailSent, false);
+      assert.equal(resendCalls, 2);
+    `], { cwd: dir, env: { SystemRoot: process.env.SystemRoot, NODE_ENV: 'test' }, stdio: 'pipe' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Globalny bezpiecznik wysyłek (waitlist:global_mail_budget) blokuje masowy drenaż i respektuje bezpieczne limity', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jasne-waitlist-budget-'));
+  const registerRoute = new URL('../../app/api/waitlist/route.ts', import.meta.url).href;
+  const limiter = new URL('./waitlistRateLimit.ts', import.meta.url).href;
+  try {
+    execFileSync(process.execPath, ['--eval', `
+      import assert from 'node:assert/strict';
+      import { POST as register } from ${JSON.stringify(registerRoute)};
+      import {
+        WAITLIST_GLOBAL_MAIL_BUDGET_MAX,
+        getWaitlistGlobalMailBudgetLimit,
+      } from ${JSON.stringify(limiter)};
+
+      assert.equal(WAITLIST_GLOBAL_MAIL_BUDGET_MAX, 200);
+      assert.equal(getWaitlistGlobalMailBudgetLimit({}), 200);
+      assert.equal(getWaitlistGlobalMailBudgetLimit({ WAITLIST_GLOBAL_MAIL_BUDGET_MAX: '0' }), 200);
+      assert.equal(getWaitlistGlobalMailBudgetLimit({ WAITLIST_GLOBAL_MAIL_BUDGET_MAX: '-5' }), 200);
+      assert.equal(getWaitlistGlobalMailBudgetLimit({ WAITLIST_GLOBAL_MAIL_BUDGET_MAX: '999999' }), 200);
+      assert.equal(getWaitlistGlobalMailBudgetLimit({ WAITLIST_GLOBAL_MAIL_BUDGET_MAX: '50' }), 50);
+
+      process.env.WAITLIST_GLOBAL_MAIL_BUDGET_MAX = '2';
+      process.env.RESEND_API_KEY = 'test-resend-key';
+      let resendCalls = 0;
+      globalThis.fetch = async (url) => {
+        if (String(url) === 'https://api.resend.com/emails') {
+          resendCalls += 1;
+          return new Response(null, { status: 201 });
+        }
+        throw new Error('Unexpected fetch: ' + String(url));
+      };
+
+      const sendFrom = (ip, email) => register(new Request('http://localhost/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({
+          role: 'parent_guardian',
+          email,
+          waitlistNoticeAccepted: true,
+          guardianAuthorityConfirmed: true,
+          promoEmailAccepted: true,
+        }),
+      }));
+
+      assert.equal((await sendFrom('203.0.113.1', 'u1@example.invalid')).status, 200);
+      assert.equal((await sendFrom('203.0.113.2', 'u2@example.invalid')).status, 200);
+      const blocked = await sendFrom('203.0.113.3', 'u3@example.invalid');
+      assert.equal(blocked.status, 429);
+      assert.equal(resendCalls, 2);
+
+      // W produkcji bez skonfigurowanego współdzielonego licznika endpoint zwraca kontrolowane 503.
+      process.env.NODE_ENV = 'production';
+      const unavailable = await sendFrom('203.0.113.4', 'u4@example.invalid');
+      assert.equal(unavailable.status, 503);
+    `], { cwd: dir, env: { SystemRoot: process.env.SystemRoot, NODE_ENV: 'test' }, stdio: 'pipe' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Opcjonalna weryfikacja Cloudflare Turnstile działa fail-closed po ustawieniu TURNSTILE_SECRET_KEY', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jasne-waitlist-turnstile-'));
+  const registerRoute = new URL('../../app/api/waitlist/route.ts', import.meta.url).href;
+  try {
+    execFileSync(process.execPath, ['--eval', `
+      import assert from 'node:assert/strict';
+      import { POST as register } from ${JSON.stringify(registerRoute)};
+
+      process.env.RESEND_API_KEY = 'test-resend-key';
+      const calls = [];
+      let turnstileMode = 'ok';
+      globalThis.fetch = async (url, init) => {
+        const target = String(url);
+        if (target === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+          calls.push(JSON.parse(String(init?.body)));
+          if (turnstileMode === 'http_500') return new Response(null, { status: 500 });
+          if (turnstileMode === 'network_error') throw new Error('network down');
+          if (turnstileMode === 'rejected') return Response.json({ success: false, 'error-codes': ['invalid-input-response'] });
+          return Response.json({ success: true });
+        }
+        if (target === 'https://api.resend.com/emails') {
+          return new Response(null, { status: 201 });
+        }
+        throw new Error('Unexpected fetch: ' + target);
+      };
+
+      const makeReq = (ip, extra = {}, email = 'turnstile@example.invalid') => new Request('http://localhost/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({
+          role: 'student_16_plus',
+          email,
+          waitlistNoticeAccepted: true,
+          age16PlusConfirmed: true,
+          promoEmailAccepted: true,
+          ...extra,
+        }),
+      });
+
+      // 1. Brak TURNSTILE_SECRET_KEY -> działa płynnie bez tokenu i bez wywołania Cloudflare.
+      delete process.env.TURNSTILE_SECRET_KEY;
+      assert.equal((await register(makeReq('198.51.100.20', {}, 'no-secret@example.invalid'))).status, 200);
+      assert.equal(calls.length, 0);
+
+      // 2. Ustawiony TURNSTILE_SECRET_KEY -> brak lub błędny token odrzucone fail-closed.
+      process.env.TURNSTILE_SECRET_KEY = 'turnstile-test-secret';
+      assert.equal((await register(makeReq('198.51.100.21'))).status, 400);
+      assert.equal((await register(makeReq('198.51.100.21', { turnstileToken: '   ' }))).status, 400);
+      assert.equal((await register(makeReq('198.51.100.21', { turnstileToken: 'x'.repeat(2049) }))).status, 400);
+      assert.equal(calls.length, 0);
+
+      turnstileMode = 'rejected';
+      assert.equal((await register(makeReq('198.51.100.22', { turnstileToken: 'bad-token' }))).status, 403);
+
+      turnstileMode = 'http_500';
+      assert.equal((await register(makeReq('198.51.100.23', { turnstileToken: 'cf-500-token' }))).status, 503);
+
+      turnstileMode = 'network_error';
+      assert.equal((await register(makeReq('198.51.100.24', { turnstileToken: 'cf-net-token' }))).status, 503);
+
+      // 3. Poprawny token przechodzi weryfikację i przekazuje remoteip do Cloudflare.
+      turnstileMode = 'ok';
+      const okRes = await register(makeReq('198.51.100.25', { turnstileToken: 'valid-token-123' }, 'valid-ts@example.invalid'));
+      assert.equal(okRes.status, 200);
+      const lastCall = calls.at(-1);
+      assert.deepEqual(lastCall, {
+        secret: 'turnstile-test-secret',
+        response: 'valid-token-123',
+        remoteip: '198.51.100.25',
+      });
+    `], { cwd: dir, env: { SystemRoot: process.env.SystemRoot, NODE_ENV: 'test' }, stdio: 'pipe' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Endpoint /api/firebase-health limituje zapytania per IP (max 10/60s)', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jasne-firebase-health-'));
+  const healthRoute = new URL('../../app/api/firebase-health/route.ts', import.meta.url).href;
+  try {
+    execFileSync(process.execPath, ['--eval', `
+      import assert from 'node:assert/strict';
+      import { GET as health } from ${JSON.stringify(healthRoute)};
+
+      const callFrom = (ip) => health(new Request('http://localhost/api/firebase-health', {
+        headers: { 'x-forwarded-for': ip },
+      }));
+
+      for (let i = 0; i < 10; i++) {
+        const res = await callFrom('192.0.2.50');
+        assert.notEqual(res.status, 429);
+      }
+
+      const blocked = await callFrom('192.0.2.50');
+      assert.equal(blocked.status, 429);
+      assert.equal(blocked.headers.get('cache-control'), 'private, no-store');
+      assert.equal(blocked.headers.get('retry-after'), '60');
+
+      const otherIp = await callFrom('192.0.2.51');
+      assert.notEqual(otherIp.status, 429);
+    `], { cwd: dir, env: { SystemRoot: process.env.SystemRoot, NODE_ENV: 'test' }, stdio: 'pipe' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Moduły serwerowe posiadają strażnika blokującego wykonanie po stronie przeglądarki', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jasne-server-only-'));
+  const modules = [
+    new URL('./firebaseAdmin.ts', import.meta.url).href,
+    new URL('./waitlistMailer.ts', import.meta.url).href,
+    new URL('./waitlistStore.ts', import.meta.url).href,
+    new URL('./waitlistRateLimit.ts', import.meta.url).href,
+  ];
+  try {
+    for (const modUrl of modules) {
+      execFileSync(process.execPath, ['--eval', `
+        import assert from 'node:assert/strict';
+        globalThis.window = {};
+        await assert.rejects(() => import(${JSON.stringify(modUrl)}), /Server-only module/);
+      `], { cwd: dir, env: { SystemRoot: process.env.SystemRoot, NODE_ENV: 'test' }, stdio: 'pipe' });
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,6 +1,10 @@
 import { cert, getApps, initializeApp, type App, type ServiceAccount } from 'firebase-admin/app';
 import { getFirestore, initializeFirestore, type Firestore } from 'firebase-admin/firestore';
 
+if (typeof window !== 'undefined') {
+  throw new Error('Server-only module');
+}
+
 function asNonEmptyString(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
