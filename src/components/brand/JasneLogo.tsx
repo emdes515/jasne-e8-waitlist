@@ -17,35 +17,25 @@ export interface JasneBulbMarkProps {
 
 const EASE_OUT_CUBIC = [0.22, 1, 0.36, 1] as const;
 
-/** Kontur żarówki otwartej (wzór: nowe logo Jasne.) */
-const BULB_OUTLINE_PATH =
-  'M 40 7.5 C 27.6 7.5, 19.0 16.4, 19.0 27.5 C 19.0 34.4, 22.8 39.2, 26.2 43.2 C 27.9 45.2, 28.6 47.4, 28.9 49.4 C 29.1 50.6, 29.9 51.3, 31.2 51.3 L 48.8 51.3 C 50.1 51.3, 50.9 50.6, 51.1 49.4 C 51.4 47.4, 52.1 45.2, 53.8 43.2 C 57.2 39.2, 61.0 34.4, 61.0 27.5 C 61.0 16.4, 52.4 7.5, 40 7.5 Z';
+/** Ciągły kontur żarówki z symetrycznym żarnikiem Y/M (logo Jasne.) */
+const BULB_FILAMENT_PATH =
+  'M 40 9.0 C 50.8 9.0, 59.5 17.7, 59.5 28.5 C 59.5 34.8, 56.8 39.2, 53.9 43.2 C 51.4 46.7, 50.2 49.0, 49.9 51.3 C 49.7 52.8, 48.8 53.8, 47.2 53.8 L 44.2 53.8 C 43.2 53.8, 42.8 53.3, 42.8 52.3 L 42.8 46.8 C 42.8 43.4, 45.2 38.6, 47.5 32.8 C 48.1 31.4, 47.0 30.4, 45.7 31.5 L 40.9 35.8 C 40.3 36.3, 39.7 36.3, 39.1 35.8 L 34.3 31.5 C 33.0 30.4, 31.9 31.4, 32.5 32.8 C 34.8 38.6, 37.2 43.4, 37.2 46.8 L 37.2 52.3 C 37.2 53.3, 36.8 53.8, 35.8 53.8 L 32.8 53.8 C 31.2 53.8, 30.3 52.8, 30.1 51.3 C 29.8 49.0, 28.6 46.7, 26.1 43.2 C 23.2 39.2, 20.5 34.8, 20.5 28.5 C 20.5 17.7, 29.2 9.0, 40 9.0 Z';
 
-/** Lewa i prawa półkula mózgu (symetryczne względem x = 40) */
-const BRAIN_LEFT_PATH =
-  'M 38.4 17.5 C 38.4 14.8, 35.0 13.6, 32.4 14.9 C 30.2 13.9, 26.8 15.8, 27.2 18.8 C 24.4 20.1, 23.9 24.3, 26.4 26.6 C 24.5 29.4, 25.6 33.8, 28.9 34.8 C 29.4 37.9, 33.3 39.8, 36.2 38.2 C 37.5 38.2, 38.4 37.2, 38.4 35.7 L 38.4 17.5 Z';
+/** Wewnętrzny koncentryczny łuk u góry bańki */
+const INNER_ARC_PATH = 'M 26.5 30.2 A 13.6 13.4 0 1 1 53.5 30.2';
 
-const BRAIN_RIGHT_PATH =
-  'M 41.6 17.5 C 41.6 14.8, 45.0 13.6, 47.6 14.9 C 49.8 13.9, 53.2 15.8, 52.8 18.8 C 55.6 20.1, 56.1 24.3, 53.6 26.6 C 55.5 29.4, 54.4 33.8, 51.1 34.8 C 50.6 37.9, 46.7 39.8, 43.8 38.2 C 42.5 38.2, 41.6 37.2, 41.6 35.7 L 41.6 17.5 Z';
-
-/** Wewnętrzne zawijasy kory mózgowej */
-const BRAIN_FOLDS = [
-  'M 34.8 19.6 C 32.6 19.6, 31.3 21.3, 32.2 23.1',
-  'M 45.2 19.6 C 47.4 19.6, 48.7 21.3, 47.8 23.1',
-  'M 27.6 26.7 C 29.8 26.4, 31.4 27.7, 31.4 29.6',
-  'M 52.4 26.7 C 50.2 26.4, 48.6 27.7, 48.6 29.6',
-  'M 35.4 31.4 C 33.6 31.4, 32.5 32.9, 33.3 34.4',
-  'M 44.6 31.4 C 46.4 31.4, 47.5 32.9, 46.7 34.4',
-] as const;
-
-/** Skośny gwint śrubowy pod żarówką */
+/** Dwa skośne paski gwintu pod bańką */
 const SCREW_THREADS = [
-  { x1: 29.4, y1: 57.2, x2: 50.6, y2: 54.5 },
-  { x1: 31.3, y1: 63.0, x2: 48.7, y2: 60.8 },
+  { x1: 31.0, y1: 59.9, x2: 49.0, y2: 57.8 },
+  { x1: 31.5, y1: 65.2, x2: 48.5, y2: 63.1 },
 ] as const;
+
+/** Dolny styk gwintu */
+const BASE_CONTACT_PATH =
+  'M 34.8 68.4 L 45.2 68.4 C 44.8 70.6, 42.6 71.8, 40 71.8 C 37.4 71.8, 35.2 70.6, 34.8 68.4 Z';
 
 /**
- * Zwektoryzowane logo JASNE: konturowa żarówka z symetrycznym mózgiem i skośnym gwintem.
+ * Zwektoryzowane logo JASNE: konturowa żarówka z łukiem, żarnikiem Y/M i 3-elementowym gwintem.
  * Wyłącznie GPU transform / opacity / pathLength, pełne wsparcie prefers-reduced-motion.
  */
 export function JasneBulbMark({
@@ -74,7 +64,7 @@ export function JasneBulbMark({
       className={framed ? 'overflow-visible' : `shrink-0 overflow-visible ${className}`}
     >
       <defs>
-        <linearGradient id={goldStrokeId} x1="18" y1="8" x2="62" y2="72" gradientUnits="userSpaceOnUse">
+        <linearGradient id={goldStrokeId} x1="20" y1="8" x2="60" y2="72" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="var(--brand-logo-highlight)" />
           <stop offset="55%" stopColor="var(--accent-primary)" />
           <stop offset="100%" stopColor="var(--accent-primary-edge)" />
@@ -123,20 +113,10 @@ export function JasneBulbMark({
           filter: 'drop-shadow(0 1px 0 var(--brand-logo-outline))',
         }}
       >
-        {/* Zewnętrzny kontur żarówki (podkład obrysu zapewnia kontrast ≥ 3:1 w Solar Light) */}
+        {/* Kontur zewnętrzny + żarnik Y/M (podkład obrysu zapewnia kontrast ≥ 3:1 w Solar Light) */}
         <motion.path
-          d={BULB_OUTLINE_PATH}
+          d={BULB_FILAMENT_PATH}
           stroke="var(--brand-logo-outline)"
-          strokeWidth="5.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={isIgniting ? { pathLength: 0.2, opacity: 0.4 } : false}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={isIgniting ? { duration: 0.34, ease: EASE_OUT_CUBIC } : undefined}
-        />
-        <motion.path
-          d={BULB_OUTLINE_PATH}
-          stroke={`url(#${goldStrokeId})`}
           strokeWidth="4.3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -144,73 +124,61 @@ export function JasneBulbMark({
           animate={{ pathLength: 1, opacity: 1 }}
           transition={isIgniting ? { duration: 0.34, ease: EASE_OUT_CUBIC } : undefined}
         />
-
-        {/* Półkule mózgu */}
         <motion.path
-          d={BRAIN_LEFT_PATH}
+          d={BULB_FILAMENT_PATH}
           stroke={`url(#${goldStrokeId})`}
-          strokeWidth="2.55"
+          strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={isIgniting ? { pathLength: 0, opacity: 0.35 } : false}
+          initial={isIgniting ? { pathLength: 0.2, opacity: 0.4 } : false}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={isIgniting ? { duration: 0.32, delay: 0.08, ease: EASE_OUT_CUBIC } : undefined}
+          transition={isIgniting ? { duration: 0.34, ease: EASE_OUT_CUBIC } : undefined}
+        />
+
+        {/* Wewnętrzny koncentryczny łuk u góry bańki */}
+        <motion.path
+          d={INNER_ARC_PATH}
+          stroke="var(--brand-logo-outline)"
+          strokeWidth="4.3"
+          strokeLinecap="round"
+          initial={isIgniting ? { pathLength: 0, opacity: 0.3 } : false}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={isIgniting ? { duration: 0.26, delay: 0.1, ease: EASE_OUT_CUBIC } : undefined}
         />
         <motion.path
-          d={BRAIN_RIGHT_PATH}
+          d={INNER_ARC_PATH}
           stroke={`url(#${goldStrokeId})`}
-          strokeWidth="2.55"
+          strokeWidth="3.2"
           strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={isIgniting ? { pathLength: 0, opacity: 0.35 } : false}
+          initial={isIgniting ? { pathLength: 0, opacity: 0.3 } : false}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={isIgniting ? { duration: 0.32, delay: 0.08, ease: EASE_OUT_CUBIC } : undefined}
+          transition={isIgniting ? { duration: 0.26, delay: 0.1, ease: EASE_OUT_CUBIC } : undefined}
         />
 
-        {/* Wewnętrzne zawijasy mózgu */}
-        {BRAIN_FOLDS.map((fold, idx) => (
-          <motion.path
-            key={idx}
-            d={fold}
-            stroke={`url(#${goldStrokeId})`}
-            strokeWidth="2.35"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={isIgniting ? { pathLength: 0, opacity: 0 } : false}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={
-              isIgniting
-                ? { duration: 0.22, delay: 0.16 + idx * 0.025, ease: EASE_OUT_CUBIC }
-                : undefined
-            }
-          />
-        ))}
-
-        {/* Delikatny impuls aktywności mózgu w trybie loading */}
+        {/* Delikatny impuls rozgrzania łuku w trybie loading */}
         {mode === 'loading' && (
           <motion.g
-            initial={{ opacity: 0.15 }}
-            animate={{ opacity: [0.15, 0.85, 0.15] }}
+            initial={{ opacity: 0.18 }}
+            animate={{ opacity: [0.18, 0.9, 0.18] }}
             transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
           >
             <path
-              d={BRAIN_LEFT_PATH}
+              d={INNER_ARC_PATH}
               stroke="var(--accent-text)"
-              strokeWidth="1.2"
+              strokeWidth="1.5"
               strokeLinecap="round"
-              strokeLinejoin="round"
             />
             <path
-              d={BRAIN_RIGHT_PATH}
+              d="M 33.4 33.4 L 39.1 35.8 C 39.7 36.3, 40.3 36.3, 40.9 35.8 L 46.6 33.4"
               stroke="var(--accent-text)"
-              strokeWidth="1.2"
+              strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </motion.g>
         )}
 
-        {/* Skośny gwint śrubowy + stopka */}
+        {/* 2 skośne paski gwintu + dolny styk */}
         {SCREW_THREADS.map((thread, idx) => (
           <motion.line
             key={idx}
@@ -219,7 +187,7 @@ export function JasneBulbMark({
             x2={thread.x2}
             y2={thread.y2}
             stroke={`url(#${goldStrokeId})`}
-            strokeWidth="3.6"
+            strokeWidth="3.2"
             strokeLinecap="round"
             initial={isIgniting ? { opacity: 0, scaleX: 0.7 } : false}
             animate={{ opacity: 1, scaleX: 1 }}
@@ -228,13 +196,17 @@ export function JasneBulbMark({
                 ? { duration: 0.2, delay: 0.2 + idx * 0.04, ease: EASE_OUT_CUBIC }
                 : undefined
             }
-            style={{ transformOrigin: '40px 60px' }}
+            style={{ transformOrigin: '40px 62px' }}
           />
         ))}
 
-        <path
-          d="M 35.8 66.8 L 44.2 65.8 C 43.9 68.8, 42.2 70.6, 40 70.6 C 37.8 70.6, 36.1 69.0, 35.8 66.8 Z"
+        <motion.path
+          d={BASE_CONTACT_PATH}
           fill={`url(#${goldStrokeId})`}
+          initial={isIgniting ? { opacity: 0, scale: 0.85 } : false}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={isIgniting ? { duration: 0.2, delay: 0.26, ease: EASE_OUT_CUBIC } : undefined}
+          style={{ transformOrigin: '40px 70px' }}
         />
       </motion.g>
     </svg>
@@ -300,7 +272,7 @@ const LOGO_SIZE_MAP: Record<
 };
 
 /**
- * Poziomy znak marki Jasne. z wektorową żarówką-mózgiem (bez ramki).
+ * Poziomy znak marki Jasne. z wektorową żarówką (bez ramki).
  */
 export function JasneLogo({
   size = 'md',
@@ -332,7 +304,7 @@ export function JasneLogo({
       <span className="flex flex-col text-left">
         <span className="inline-flex items-center gap-1.5 leading-none">
           <span
-            className={`text-[var(--accent-text)] font-extrabold font-display tracking-tight ${cfg.titleClass}`}
+            className={`brand-wordmark font-extrabold font-display tracking-tight ${cfg.titleClass}`}
           >
             Jasne.
           </span>

@@ -99,43 +99,29 @@ export default async function SocialImage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <svg width="58" height="58" viewBox="0 0 80 80" fill="none">
               <defs>
-                <linearGradient id="ogGold" x1="18" y1="8" x2="62" y2="72" gradientUnits="userSpaceOnUse">
+                <linearGradient id="ogGold" x1="20" y1="8" x2="60" y2="72" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor={brandGold.highlight} />
                   <stop offset="55%" stopColor={brandGold.primary} />
                   <stop offset="100%" stopColor={brandGold.shadow} />
                 </linearGradient>
               </defs>
               <path
-                d="M 40 7.5 C 27.6 7.5, 19.0 16.4, 19.0 27.5 C 19.0 34.4, 22.8 39.2, 26.2 43.2 C 27.9 45.2, 28.6 47.4, 28.9 49.4 C 29.1 50.6, 29.9 51.3, 31.2 51.3 L 48.8 51.3 C 50.1 51.3, 50.9 50.6, 51.1 49.4 C 51.4 47.4, 52.1 45.2, 53.8 43.2 C 57.2 39.2, 61.0 34.4, 61.0 27.5 C 61.0 16.4, 52.4 7.5, 40 7.5 Z"
+                d="M 40 9.0 C 50.8 9.0, 59.5 17.7, 59.5 28.5 C 59.5 34.8, 56.8 39.2, 53.9 43.2 C 51.4 46.7, 50.2 49.0, 49.9 51.3 C 49.7 52.8, 48.8 53.8, 47.2 53.8 L 44.2 53.8 C 43.2 53.8, 42.8 53.3, 42.8 52.3 L 42.8 46.8 C 42.8 43.4, 45.2 38.6, 47.5 32.8 C 48.1 31.4, 47.0 30.4, 45.7 31.5 L 40.9 35.8 C 40.3 36.3, 39.7 36.3, 39.1 35.8 L 34.3 31.5 C 33.0 30.4, 31.9 31.4, 32.5 32.8 C 34.8 38.6, 37.2 43.4, 37.2 46.8 L 37.2 52.3 C 37.2 53.3, 36.8 53.8, 35.8 53.8 L 32.8 53.8 C 31.2 53.8, 30.3 52.8, 30.1 51.3 C 29.8 49.0, 28.6 46.7, 26.1 43.2 C 23.2 39.2, 20.5 34.8, 20.5 28.5 C 20.5 17.7, 29.2 9.0, 40 9.0 Z"
                 stroke="url(#ogGold)"
-                strokeWidth="4.5"
+                strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
-                d="M 38.4 17.5 C 38.4 14.8, 35.0 13.6, 32.4 14.9 C 30.2 13.9, 26.8 15.8, 27.2 18.8 C 24.4 20.1, 23.9 24.3, 26.4 26.6 C 24.5 29.4, 25.6 33.8, 28.9 34.8 C 29.4 37.9, 33.3 39.8, 36.2 38.2 C 37.5 38.2, 38.4 37.2, 38.4 35.7 L 38.4 17.5 Z"
+                d="M 26.5 30.2 A 13.6 13.4 0 1 1 53.5 30.2"
                 stroke="url(#ogGold)"
-                strokeWidth="2.6"
+                strokeWidth="3.5"
                 strokeLinecap="round"
-                strokeLinejoin="round"
               />
+              <line x1="31.0" y1="59.9" x2="49.0" y2="57.8" stroke="url(#ogGold)" strokeWidth="3.4" strokeLinecap="round" />
+              <line x1="31.5" y1="65.2" x2="48.5" y2="63.1" stroke="url(#ogGold)" strokeWidth="3.4" strokeLinecap="round" />
               <path
-                d="M 41.6 17.5 C 41.6 14.8, 45.0 13.6, 47.6 14.9 C 49.8 13.9, 53.2 15.8, 52.8 18.8 C 55.6 20.1, 56.1 24.3, 53.6 26.6 C 55.5 29.4, 54.4 33.8, 51.1 34.8 C 50.6 37.9, 46.7 39.8, 43.8 38.2 C 42.5 38.2, 41.6 37.2, 41.6 35.7 L 41.6 17.5 Z"
-                stroke="url(#ogGold)"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path d="M 34.8 19.6 C 32.6 19.6, 31.3 21.3, 32.2 23.1" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M 45.2 19.6 C 47.4 19.6, 48.7 21.3, 47.8 23.1" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M 27.6 26.7 C 29.8 26.4, 31.4 27.7, 31.4 29.6" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M 52.4 26.7 C 50.2 26.4, 48.6 27.7, 48.6 29.6" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M 35.4 31.4 C 33.6 31.4, 32.5 32.9, 33.3 34.4" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M 44.6 31.4 C 46.4 31.4, 47.5 32.9, 46.7 34.4" stroke="url(#ogGold)" strokeWidth="2.4" strokeLinecap="round" />
-              <line x1="29.4" y1="57.2" x2="50.6" y2="54.5" stroke="url(#ogGold)" strokeWidth="3.6" strokeLinecap="round" />
-              <line x1="31.3" y1="63.0" x2="48.7" y2="60.8" stroke="url(#ogGold)" strokeWidth="3.6" strokeLinecap="round" />
-              <path
-                d="M 35.8 66.8 L 44.2 65.8 C 43.9 68.8, 42.2 70.6, 40 70.6 C 37.8 70.6, 36.1 69.0, 35.8 66.8 Z"
+                d="M 34.8 68.4 L 45.2 68.4 C 44.8 70.6, 42.6 71.8, 40 71.8 C 37.4 71.8, 35.2 70.6, 34.8 68.4 Z"
                 fill="url(#ogGold)"
               />
             </svg>
