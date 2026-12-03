@@ -11,7 +11,7 @@ const tokenPaths = new Set(['/waitlist/potwierdz', '/api/waitlist/confirm', '/ap
 
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname.replace(/\/+$/, '') || '/';
-  if (process.env.NEXT_PUBLIC_ENABLE_APP === 'true' || waitlistPaths.has(pathname) || pathname.startsWith('/icons/') || pathname.startsWith('/email/')) {
+  if (process.env.NEXT_PUBLIC_ENABLE_APP === 'true' || waitlistPaths.has(pathname) || pathname.startsWith('/icons/') || pathname.startsWith('/email/') || pathname.startsWith('/brand/')) {
     if (request.nextUrl.pathname !== pathname) {
       const canonicalUrl = new URL(request.url);
       canonicalUrl.pathname = pathname;
