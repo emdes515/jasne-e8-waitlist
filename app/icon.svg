@@ -7,28 +7,33 @@
     </linearGradient>
   </defs>
 
-  <!-- Kontur żarówki + symetryczny żarnik Y/M -->
-  <path
-    d="M 32 4.05 C 41.61 4.05, 49.36 11.8, 49.36 21.41 C 49.36 27.02, 46.95 30.93, 44.37 34.49 C 42.15 37.61, 41.08 39.65, 40.81 41.7 C 40.63 43.04, 39.83 43.93, 38.41 43.93 L 35.74 43.93 C 34.85 43.93, 34.49 43.48, 34.49 42.59 L 34.49 37.7 C 34.49 34.67, 36.63 30.4, 38.67 25.24 C 39.21 23.99, 38.23 23.1, 37.07 24.08 L 32.8 27.91 C 32.27 28.35, 31.73 28.35, 31.2 27.91 L 26.93 24.08 C 25.77 23.1, 24.79 23.99, 25.32 25.24 C 27.37 30.4, 29.51 34.67, 29.51 37.7 L 29.51 42.59 C 29.51 43.48, 29.15 43.93, 28.26 43.93 L 25.59 43.93 C 24.17 43.93, 23.37 43.04, 23.19 41.7 C 22.92 39.65, 21.85 37.61, 19.63 34.49 C 17.05 30.93, 14.64 27.02, 14.64 21.41 C 14.64 11.8, 22.39 4.05, 32 4.05 Z"
-    stroke="url(#jasneGold)"
-    stroke-width="2.95"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <!-- Ciemne tło (Nocturne squircle), żeby złota żarówka była wyraźna także na jasnych kartach przeglądarki -->
+  <rect width="64" height="64" rx="16" fill="#0D0F14" />
 
-  <!-- Wewnętrzny koncentryczny łuk u góry -->
-  <path
-    d="M 19.98 22.92 A 12.1 11.93 0 1 1 44.02 22.92"
-    stroke="url(#jasneGold)"
-    stroke-width="2.95"
-    stroke-linecap="round"
-  />
+  <g transform="translate(6.4 6.4) scale(0.8)">
+    <!-- Kontur żarówki + symetryczny żarnik Y/M -->
+    <path
+      d="M 32 4.05 C 41.61 4.05, 49.36 11.8, 49.36 21.41 C 49.36 27.02, 46.95 30.93, 44.37 34.49 C 42.15 37.61, 41.08 39.65, 40.81 41.7 C 40.63 43.04, 39.83 43.93, 38.41 43.93 L 35.74 43.93 C 34.85 43.93, 34.49 43.48, 34.49 42.59 L 34.49 37.7 C 34.49 34.67, 36.63 30.4, 38.67 25.24 C 39.21 23.99, 38.23 23.1, 37.07 24.08 L 32.8 27.91 C 32.27 28.35, 31.73 28.35, 31.2 27.91 L 26.93 24.08 C 25.77 23.1, 24.79 23.99, 25.32 25.24 C 27.37 30.4, 29.51 34.67, 29.51 37.7 L 29.51 42.59 C 29.51 43.48, 29.15 43.93, 28.26 43.93 L 25.59 43.93 C 24.17 43.93, 23.37 43.04, 23.19 41.7 C 22.92 39.65, 21.85 37.61, 19.63 34.49 C 17.05 30.93, 14.64 27.02, 14.64 21.41 C 14.64 11.8, 22.39 4.05, 32 4.05 Z"
+      stroke="url(#jasneGold)"
+      stroke-width="3.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
 
-  <!-- 2 skośne paski gwintu + dolny styk -->
-  <line x1="23.99" y1="49.36" x2="40.01" y2="47.49" stroke="url(#jasneGold)" stroke-width="2.95" stroke-linecap="round" />
-  <line x1="24.43" y1="54.07" x2="39.56" y2="52.2" stroke="url(#jasneGold)" stroke-width="2.95" stroke-linecap="round" />
-  <path
-    d="M 27.37 56.92 L 36.63 56.92 C 36.27 58.88, 34.31 59.95, 32 59.95 C 29.69 59.95, 27.73 58.88, 27.37 56.92 Z"
-    fill="url(#jasneGold)"
-  />
+    <!-- Wewnętrzny koncentryczny łuk u góry -->
+    <path
+      d="M 19.98 22.92 A 12.1 11.93 0 1 1 44.02 22.92"
+      stroke="url(#jasneGold)"
+      stroke-width="3.2"
+      stroke-linecap="round"
+    />
+
+    <!-- 2 skośne paski gwintu + dolny styk -->
+    <line x1="23.99" y1="49.36" x2="40.01" y2="47.49" stroke="url(#jasneGold)" stroke-width="3.2" stroke-linecap="round" />
+    <line x1="24.43" y1="54.07" x2="39.56" y2="52.2" stroke="url(#jasneGold)" stroke-width="3.2" stroke-linecap="round" />
+    <path
+      d="M 27.37 56.92 L 36.63 56.92 C 36.27 58.88, 34.31 59.95, 32 59.95 C 29.69 59.95, 27.73 58.88, 27.37 56.92 Z"
+      fill="url(#jasneGold)"
+    />
+  </g>
 </svg>
